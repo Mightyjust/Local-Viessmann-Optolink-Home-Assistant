@@ -73,4 +73,13 @@ Vorher wurden alle Zeitprogramme gesichert (nicht im Repository). Jeweils Schrei
 | Warmwasser Mittwoch | 02:40–08:00 (Original 02:30–08:00) | Mi zeigt 02:40–08:00, zweites Fenster leer | bestätigt; Rückstellung byte-identisch (`1340ffffffffffff`) |
 | Warmwasser Sonntag, zwei Fenster | 02:30–08:00 und 17:00–18:00 (`13408890ffffffff`) | So zeigt beide Fenster; Mo–Fr und Sa unverändert 02:30–08:00 | bestätigt; zurückgestellt |
 
-Damit ist die Wochentagsreihenfolge für Mittwoch (Index 2) und Sonntag (Index 6) belegt und das Schreiben von zwei Fenstern. Alle sieben Warmwasser-Zeitprogramme stehen im Profil auf `write.verified: true`. Heizung M2 bleibt gesperrt: Dort liegt die Zeit im Regler im zweiten Fenster (`ffff7bb0ffffffff`), die Rückstellung würde sie ins erste Fenster legen; das ist noch nicht freigegeben. Zirkulation ist nur lesbar. Im Betrieb ist `writes.enabled: false`.
+Damit ist die Wochentagsreihenfolge für Mittwoch (Index 2) und Sonntag (Index 6) belegt und das Schreiben von zwei Fenstern. Alle sieben Warmwasser-Zeitprogramme stehen im Profil auf `write.verified: true`. Zirkulation ist nur lesbar.
+
+## Ergebnis Zeitprogramme Heizung M2 (2026-12-09)
+
+| Test | Geschrieben | Display | Ergebnis |
+|---|---|---|---|
+| Heizung HK2 Mittwoch | 15:40–22:00 (Original 15:30–22:00) | Mi zeigt Fenster 1 15:40–22:00 Normal, Fenster 2 leer | bestätigt; zurückgestellt auf 15:30–22:00 |
+| Heizung HK2 Sonntag, zwei Fenster | 06:00–08:00 und 15:30–22:00 (`30407bb0ffffffff`) | So zeigt beide Fenster, je Normal | bestätigt; zurückgestellt auf 15:30–22:00 |
+
+Hinweis: Der Regler hatte die Zeit ursprünglich im zweiten Fenster (`ffff7bb0ffffffff`), vom Betreiber so eingestellt. Das Gateway schreibt Fenster immer lückenlos ab dem ersten Fenster. Mittwoch und Sonntag liegen deshalb jetzt im ersten Fenster (`7bb0ffffffffffff`); die Zeiten und die Anzeige sind gleich. Heizung M2 und Warmwasser stehen im Profil auf `write.verified: true` (alle sieben Tage). Schreibzugriff im Betrieb: eingeschaltet.

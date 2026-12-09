@@ -23,3 +23,4 @@
 - Zeitprogramme per Lesezugriff gefunden (M2 Heizung 0x3000 plus 8 je Tag, Warmwasser 0x2100), Werte stimmen mit dem Display überein.
 - Zeitprogramme lesbar: Typ `schedule` im Profil, `GET /api/v1/schedules`, Anzeige im Dashboard (Heizung M2, Warmwasser, Zirkulation). Tests angepasst (56).
 - Zeitprogramme schreiben: `PUT /api/v1/schedules/{programm}/{tag}` mit Prüfung (max. 4 Fenster, aufsteigend, 10-Minuten-Raster) und Rücklesen. Warmwasser am Display getestet (Mittwoch, Sonntag mit zwei Fenstern) und freigegeben; Heizung M2 noch gesperrt. 58 Tests.
+- Zeitprogramme Heizung M2 am Display getestet (Mittwoch, Sonntag mit zwei Fenstern) und freigegeben. Schreibzugriff im Betrieb eingeschaltet.
