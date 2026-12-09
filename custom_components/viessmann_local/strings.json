@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Viessmann Local Heating Assistant",
+        "title": "Viessmann Local Heating Integration",
         "description": "Address and token of the local gateway on the Raspberry Pi.",
         "data": {
           "host": "Host",
@@ -104,6 +104,17 @@
       },
       "heating_link": {
         "name": "Link to heating"
+      }
+    },
+    "climate": {
+      "circuit": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "party": "Party"
+            }
+          }
+        }
       }
     }
   },

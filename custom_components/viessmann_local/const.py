@@ -1,4 +1,4 @@
-"""Constants for the Viessmann Local Heating Assistant integration."""
+"""Constants for the Viessmann Local Heating Integration integration."""
 from datetime import timedelta
 
 DOMAIN = "viessmann_local"
@@ -9,3 +9,6 @@ REQUEST_TIMEOUT = 10
 
 DAYS = ("mo", "di", "mi", "do", "fr", "sa", "so")          # Monday first, as the gateway uses them
 SWITCH_ROLES = ("party", "economy")                         # on/off roles shown as switches, not as selects
+
+
+HW_PATH = "/hot-water"

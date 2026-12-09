@@ -1,4 +1,4 @@
-"""Viessmann Local Heating Assistant: local gateway for Viessmann Optolink heating systems."""
+"""Viessmann Local Heating Integration: local gateway for Viessmann Optolink heating systems."""
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
@@ -10,7 +10,10 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import GatewayAuthError, GatewayClient, GatewayError
 from .coordinator import ViessmannCoordinator
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SELECT, Platform.SWITCH]
+PLATFORMS = [
+    Platform.SENSOR, Platform.BINARY_SENSOR, Platform.NUMBER, Platform.SELECT, Platform.SWITCH,
+    Platform.CLIMATE, Platform.WATER_HEATER,
+]
 
 type ViessmannConfigEntry = ConfigEntry[ViessmannCoordinator]
 
