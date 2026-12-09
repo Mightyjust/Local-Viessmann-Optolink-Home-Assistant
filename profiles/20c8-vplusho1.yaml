@@ -1,24 +1,177 @@
 # Geräteprofil: Viessmann Vitotronic 200 (HO1), Familie VPlusHO1, Geräte-ID 0x20C8
-# Stand 2026-12-09. Quelle der Adressen: openv-Wiki "Adressen" (Spalte VPlusHO1).
-# Es gibt KEINE Schreibzugriffe; "write: false" gilt für alle Einträge.
+# Stand 2026-12-09.
+#
+# Quellen der Adressen:
+#   openv   = https://github.com/openv/openv/wiki/Adressen (Spalte VPlusHO1)
+#   dplist  = Datenpunktliste "VPlus HO1" (DP_VPlusHO1_40.txt, Projekt ViessData21 / openv-Wiki)
+# Verifizierungsstatus (status):
+#   tested            Adresse per Optolink abgefragt, Antwort gültig und Wert plausibel
+#   tested_doubtful   Antwort gültig, Bedeutung oder Skalierung nicht belegt
+#   documented        nur dokumentiert, nicht abgefragt
+#   unsupported       auf diesem Gerät nicht verfügbar (z. B. Fühler nicht vorhanden)
+#
+# SCHREIBEN: Kein Datenpunkt ist zum Schreiben freigegeben. Die "write"-Blöcke sind
+# Kandidaten mit konservativen Grenzen. Sie wirken erst, wenn writes.enabled in der
+# Konfiguration gesetzt UND write.verified: true im Profil eingetragen ist (nach
+# ausdrücklicher Freigabe und dokumentiertem Erstest).
+
 profile:
   device_id: "20C8"
   family: VPlusHO1
-  description: "Vitotronic 200 (HO1) - Oel-Brennwert, 1 Heizkreis mit und 1 ohne Mischer (laut openv)"
-  protocol: "300"          # getestet; laut openv auch KW
+  name: "Vitotronic 200 (HO1)"
+  description: "Witterungsgeführte Regelung, Öl-Brennwert (laut openv; Typenschild noch nicht bestätigt)"
+  protocol: "300"
   serial: {baudrate: 4800, bytesize: 8, parity: E, stopbits: 2}
-  verification: "Geraete-ID per Optolink gelesen; Familie per openv zugeordnet; Typenschild offen"
+  verification: "Geräte-ID per Optolink gelesen; Familie per openv zugeordnet; Anlagenschema 4 (M2 + WW) per Optolink gelesen"
+
+# Standard-Abfrageintervalle in Sekunden (0 = nur beim Start). In config.yaml überschreibbar.
+groups:
+  burner: 10
+  pumps: 10
+  faults: 20
+  temperatures: 20
+  mode: 30
+  counters: 60
+  settings: 120
+  info: 0
+
+circuits:
+  m2:
+    label: "Heizkreis M2"
+    flow_temp: flow_temp_m2
+    pump: heating_pump_m2
+    operating_mode: operating_mode_m2
+    current_mode: current_mode_m2
+    room_setpoint_normal: room_setpoint_normal_m2
+    room_setpoint_reduced: room_setpoint_reduced_m2
+    heating_curve_slope: heating_curve_slope_m2
+    heating_curve_level: heating_curve_level_m2
+
+hot_water:
+  temperature: dhw_temp
+  setpoint: dhw_setpoint
+  charge_pump: dhw_charge_pump
+  circulation_pump: circulation_pump
 
 datapoints:
-  - {name: outside_temp_lowpass,  label: "Aussentemperatur (Tiefpass)",  addr: 0x5525, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [-50, 60], poll_s: 30,  source: openv, status: tested}
-  - {name: outside_temp_damped,   label: "Aussentemperatur (gedaempft)", addr: 0x5527, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [-50, 60], poll_s: 30,  source: openv, status: tested}
-  - {name: flow_temp_m2,          label: "Vorlauftemperatur M2",         addr: 0x3900, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110],  poll_s: 30,  source: openv, status: tested}
-  - {name: boiler_temp_lowpass,   label: "Kesseltemperatur (Tiefpass)",  addr: 0x0810, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110],  poll_s: 15,  source: openv, status: tested}
-  - {name: dhw_temp_lowpass,      label: "Speichertemperatur (Tiefpass)",addr: 0x0812, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110],  poll_s: 30,  source: openv, status: tested}
-  - {name: dhw2_temp_lowpass,     label: "Speichertemperatur 2 (Tiefpass)", addr: 0x0814, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110], poll_s: 60, source: openv, status: tested_value_doubtful, note: "liefert 20.0 - vermutlich kein Fuehler"}
-  - {name: flue_gas_temp_lowpass, label: "Abgastemperatur (Tiefpass)",   addr: 0x0816, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 400],  poll_s: 30,  source: openv, status: tested}
-  - {name: return_temp_lowpass,   label: "Ruecklauftemperatur 17A (Tiefpass)", addr: 0x0818, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110], poll_s: 60, source: openv, status: tested_value_doubtful, note: "liefert 20.0 - vermutlich kein Fuehler"}
-  - {name: boiler_setpoint,       label: "Kesselsolltemperatur",         addr: 0x555A, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110],  poll_s: 30,  source: openv, status: tested}
-  - {name: burner_starts,         label: "Brennerstarts",                addr: 0x088A, length: 4, type: uint32, byteorder: little, scale: 1,   unit: "",     write: false, range: [0, 4294967295], poll_s: 60, source: openv, status: tested_value_doubtful, note: "Wert 164434 ergibt ~28 Starts/h - Bedeutung am Display pruefen"}
-  - {name: burner_runtime_stage1, label: "Brennerbetriebsstunden Stufe 1", addr: 0x0886, length: 4, type: uint32, byteorder: little, scale: 1, unit: "s",     write: false, range: [0, 4294967295], poll_s: 60, source: openv, status: tested}
-  - {name: operating_mode_a1m1,   label: "Aktuelle Betriebsart A1M1",    addr: 0x2500, length: 22, type: raw, byteorder: little, scale: 1,  unit: "",     write: false, poll_s: 60, source: openv, status: documented_untested, note: "22 Byte laut Wiki, Struktur ungeklaert"}
+  # ---------------------------------------------------------------- info
+  - {name: device_id,     label: "Geräte-ID",             addr: 0x00F8, length: 2, type: hex, group: info, kind: info, status: tested, source: openv, note: "Antwort 20 C8"}
+  - {name: device_id_ext, label: "Erweiterte Geräte-ID",  addr: 0x00F8, length: 4, type: hex, group: info, kind: info, status: tested, source: openv, note: "20 C8 05 72: Hardware 0x05, Software-Index 0x72"}
+  - {name: system_scheme, label: "Anlagenschema (Codierung 00)", addr: 0x7700, length: 1, type: uint8, group: info, kind: info, status: tested, source: dplist, note: "Wert 4 = M2 + WW laut Datenpunktliste"}
+  - {name: system_type,   label: "Anlagentyp (Codierung 01)",   addr: 0x7701, length: 1, type: uint8, group: info, kind: info, status: tested, source: dplist}
+
+  # -------------------------------------------------------- temperatures
+  - {name: outside_temp,        label: "Außentemperatur",          addr: 0x5525, length: 2, type: int16, scale: 0.1, unit: "°C", group: temperatures, kind: temperature, range: [-50, 60],  status: tested, source: "openv, dplist"}
+  - {name: outside_temp_damped, label: "Außentemperatur gedämpft", addr: 0x5527, length: 2, type: int16, scale: 0.1, unit: "°C", group: temperatures, kind: temperature, range: [-50, 60],  status: tested, source: openv, expose: diagnostic}
+  - {name: boiler_temp,         label: "Kesseltemperatur",         addr: 0x0810, length: 2, type: int16, scale: 0.1, unit: "°C", group: temperatures, kind: temperature, range: [0, 110],   status: tested, source: "openv, dplist"}
+  - {name: boiler_setpoint,     label: "Kessel-Solltemperatur",    addr: 0x555A, length: 2, type: int16, scale: 0.1, unit: "°C", group: temperatures, kind: temperature, range: [0, 110],   status: tested, source: "openv", note: "Datenpunktliste nennt Typ Byte; als 16 Bit /10 gemessen (45,3 bis 62,5 °C), plausibel"}
+  - {name: flow_temp_m2,        label: "Vorlauftemperatur M2",     addr: 0x3900, length: 2, type: int16, scale: 0.1, unit: "°C", group: temperatures, kind: temperature, range: [0, 110],   status: tested, source: "openv, dplist"}
+  - {name: dhw_temp,            label: "Warmwasser-Isttemperatur", addr: 0x0812, length: 2, type: int16, scale: 0.1, unit: "°C", group: temperatures, kind: temperature, range: [0, 110],   status: tested, source: "openv, dplist", note: "Speicherladesensor (Tiefpass)"}
+  - {name: flue_gas_temp,       label: "Abgastemperatur",          addr: 0x0816, length: 2, type: int16, scale: 0.1, unit: "°C", group: temperatures, kind: temperature, range: [0, 400],   status: tested, source: openv}
+  # Fühler nicht vorhanden (liefern den Platzhalter 20,0 °C; Statusbyte 0x083D/0x0840 = 2). Nicht abgefragt.
+  - {name: dhw2_temp,        label: "Speichertemperatur 2",      addr: 0x0814, length: 2, type: int16, scale: 0.1, unit: "°C", group: temperatures, kind: temperature, status: unsupported, enabled: false, source: dplist, note: "liefert 20,0 °C (Platzhalter), vermutlich kein Fühler"}
+  - {name: return_temp,      label: "Rücklauftemperatur",        addr: 0x0818, length: 2, type: int16, scale: 0.1, unit: "°C", group: temperatures, kind: temperature, status: unsupported, enabled: false, source: openv, note: "liefert 20,0 °C (Platzhalter), vermutlich kein Fühler"}
+
+  # -------------------------------------------------------------- burner
+  - {name: burner_runtime_s,  label: "Brennerlaufzeit Stufe 1 (Zähler)", addr: 0x0886, length: 4, type: uint32, unit: "s", group: burner, kind: counter, range: [0, 4294967295], status: tested, source: openv, note: "Sekunden; Zählerstand ca. 5806 h; wächst nur bei laufendem Brenner"}
+  - {name: burner_stage1_raw, label: "Brenner Stufe 1 (Rohwert)", addr: 0x55DE, length: 1, type: uint8, group: burner, kind: diagnostic, status: tested_doubtful, expose: diagnostic, source: dplist, note: "Rohwert 0x1B und 0x0B beobachtet, keine Ein/Aus-Codierung belegt"}
+  - {name: burner_stage2_raw, label: "Brenner Stufe 2 (Rohwert)", addr: 0x55DD, length: 1, type: uint8, group: burner, kind: diagnostic, status: tested_doubtful, expose: diagnostic, source: dplist, note: "Rohwert 0x3D konstant; Bedeutung unbekannt"}
+
+  # --------------------------------------------------------------- pumps
+  - {name: internal_pump,    label: "Interne Pumpe",         addr: 0x7660, length: 1, type: bool, group: pumps, kind: status, status: tested, source: dplist, note: "1 = an beobachtet"}
+  - {name: heating_pump_m2,  label: "Heizkreispumpe M2",     addr: 0x7665, length: 1, type: bool, group: pumps, kind: status, status: tested, source: dplist, note: "1 = an beobachtet"}
+  - {name: dhw_charge_pump,  label: "Speicherladepumpe",     addr: 0x6513, length: 1, type: bool, group: pumps, kind: status, status: tested, source: dplist, note: "bisher nur 0 beobachtet, Ein-Zustand noch nicht gesehen"}
+  - {name: circulation_pump, label: "Zirkulationspumpe",     addr: 0x6515, length: 1, type: bool, group: pumps, kind: status, status: tested, source: dplist, note: "bisher nur 0 beobachtet"}
+
+  # -------------------------------------------------------------- faults
+  - {name: fault_collective, label: "Sammelstörung",         addr: 0x0A82, length: 1, type: bool, group: faults, kind: fault, status: tested_doubtful, source: dplist, note: "0 = keine Störung; Störungszustand (1) noch nie beobachtet"}
+
+  # ---------------------------------------------------------------- mode
+  - name: operating_mode_m2
+    label: "Betriebsart M2 (Bedienteil)"
+    addr: 0x3323
+    length: 1
+    type: uint8
+    group: mode
+    kind: setting
+    status: tested
+    source: dplist
+    note: "Gelesener Wert 2. Bedeutung der Codes aus der Regler-Doku/openv, am Display noch nicht bestätigt"
+    range: [0, 4]
+    enum: {0: "Abschaltbetrieb", 1: "Nur Warmwasser", 2: "Heizen und Warmwasser", 3: "Dauernd reduziert", 4: "Dauernd normal"}
+    enum_verified: false
+    write: {verified: false, min: 1, max: 4, step: 1}
+  - {name: current_mode_m2, label: "Aktuelle Betriebsart M2 (Rohwert)", addr: 0x3500, length: 1, type: uint8, group: mode, kind: diagnostic, status: tested_doubtful, expose: diagnostic, source: dplist, note: "Rohwert 2; Bedeutung unbekannt"}
+
+  # ------------------------------------------------------------ settings
+  - name: room_setpoint_normal_m2
+    label: "Raum-Solltemperatur normal M2"
+    addr: 0x3306
+    length: 1
+    type: uint8
+    unit: "°C"
+    group: settings
+    kind: setting
+    range: [3, 37]
+    status: tested
+    source: dplist
+    note: "Gelesener Wert 22"
+    write: {verified: false, min: 10, max: 30, step: 1}
+  - name: room_setpoint_reduced_m2
+    label: "Raum-Solltemperatur reduziert M2"
+    addr: 0x3307
+    length: 1
+    type: uint8
+    unit: "°C"
+    group: settings
+    kind: setting
+    range: [3, 37]
+    status: tested
+    source: dplist
+    note: "Gelesener Wert 3"
+    write: {verified: false, min: 3, max: 30, step: 1}
+  - name: dhw_setpoint
+    label: "Warmwasser-Solltemperatur"
+    addr: 0x6300
+    length: 1
+    type: uint8
+    unit: "°C"
+    group: settings
+    kind: setting
+    range: [10, 95]
+    status: tested
+    source: dplist
+    note: "Gelesener Wert 55. Trinkwasserhygiene beachten, nicht dauerhaft unter 50 °C absenken"
+    write: {verified: false, min: 30, max: 60, step: 1}
+  - name: heating_curve_slope_m2
+    label: "Heizkurve Neigung M2"
+    addr: 0x37D3
+    length: 1
+    type: uint8
+    scale: 0.1
+    group: settings
+    kind: setting
+    range: [0.2, 3.5]
+    status: tested
+    source: dplist
+    note: "Rohwert 12 = Neigung 1,2"
+    write: {verified: false, min: 0.2, max: 3.5, step: 0.1}
+  - name: heating_curve_level_m2
+    label: "Heizkurve Niveau M2"
+    addr: 0x37D4
+    length: 1
+    type: int8
+    unit: "K"
+    group: settings
+    kind: setting
+    range: [-13, 40]
+    status: tested
+    source: dplist
+    note: "Gelesener Wert 3"
+    write: {verified: false, min: -13, max: 40, step: 1}
+  - {name: controller_clock, label: "Reglerzeit", addr: 0x088E, length: 8, type: clock, group: settings, kind: info, status: tested, source: dplist, note: "BCD; stimmte mit der Systemzeit überein"}
+
+  # ---------------------------------------------------------------- counters
+  - {name: burner_starts, label: "Brennerstarts", addr: 0x088A, length: 4, type: uint32, group: counters, kind: counter, range: [0, 4294967295], status: tested_doubtful, source: "openv, dplist", note: "Zählerstand 164434; bei 5806 h entspricht das ca. 28 Starts je Stunde, am Display gegenprüfen"}
+  - {name: burner_hours_alt, label: "Brennerbetriebsstunden (Bedienung, Rohwert)", addr: 0x08A7, length: 2, type: uint16, group: counters, kind: diagnostic, expose: diagnostic, status: tested_doubtful, source: dplist, note: "Rohwert 61380 passt nicht zum Sekundenzähler 0x0886 (5806 h), Einheit unbekannt"}
+  - {name: oil_consumption_ctrl, label: "Brennstoffverbrauch (Regler-Zähler)", addr: 0x7574, length: 4, type: uint32, group: counters, kind: diagnostic, expose: diagnostic, status: tested_doubtful, source: dplist, note: "Zählt 0: Zähler der Regelung ist nicht aktiv; Verbrauch wird deshalb aus der Brennerlaufzeit berechnet"}
