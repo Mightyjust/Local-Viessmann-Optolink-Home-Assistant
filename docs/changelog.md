@@ -5,3 +5,12 @@
 - Read-only-Probe `scripts/optolink_read_probe.py` hinzugefügt (300 und KW, nur Lese-Telegramme).
 - Protokoll 300 und Geräte-ID 0x20C8 (VPlusHO1) ermittelt; elf Datenpunkte lesend getestet.
 - Datenpunktkatalog, Geräteprofil `profiles/20c8-vplusho1.yaml`, Architekturbewertung und Ergebnisbericht erstellt.
+
+## 0.1.0 (2026-12-09)
+- Gateway: Optolink-Client mit Warteschlange, Retries, Reconnect, Statistik; Mock-Transport mit Geräte-Simulator.
+- YAML-Profil 0x20C8 im neuen Schema (32 Datenpunkte, Gruppen, Heizkreis M2, Warmwasser).
+- Dienste: Cache, Polling, abgeleiteter Brennerstatus, Verbrauchsberechnung mit persistentem Zähler, Verlauf im Speicher, Schreibpfad mit Freigabe, Read-back und Audit (standardmäßig aus).
+- REST-API, WebSocket, Token-Authentifizierung.
+- Browser-Dashboard (mobil und Desktop, hell und dunkel, lokale Schrift).
+- 45 automatische Tests; systemd-Dienst (User-Variante ohne sudo, System-Variante mit Härtung).
+- Erster Lesebetrieb an der echten Heizung: 62 von 62 Anfragen ohne Fehler, 52 MB RAM, unter 2 % CPU.

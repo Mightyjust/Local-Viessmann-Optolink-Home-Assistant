@@ -52,3 +52,16 @@ Brennerstatus, Pumpenzustände, Warmwasser-Solltemperatur, Raum-Solltemperaturen
 - Alle 200 Abfragen des Stabilitätstests (25 Durchläufe × 8 Adressen, ~4 min) lieferten gültige, CRC-geprüfte Antworten, 0 Fehler (`probe-stability-short.log`).
 - Temperaturen liegen im physikalisch sinnvollen Bereich; Kesselwerte veränderten sich im Test nachvollziehbar (Abkühlung).
 - Offen: Skalierung/Bedeutung von `burner_starts`.
+
+## Ergänzung 0.1.0
+
+Das Profil `profiles/20c8-vplusho1.yaml` enthält jetzt 32 Datenpunkte (30 aktiv). Neu gegenüber der ersten Liste: Anlagenschema (0x7700, Wert 4 = Heizkreis M2 mit Warmwasser, kein Heizkreis A1), Anlagentyp (0x7701), Pumpen (0x7660 intern, 0x7665 Heizkreis M2, 0x6513 Speicherladung, 0x6515 Zirkulation), Betriebsart M2 (0x3323), Raumsolltemperaturen M2 (0x3306/0x3307), Warmwasser-Soll (0x6300), Heizkurve (0x37D3/0x37D4), Reglerzeit (0x088E), Brennerstarts (0x088A), Laufzeit in Sekunden (0x0886).
+
+Nicht verfügbar an dieser Anlage (abgeschaltet): zweiter Warmwassersensor 0x0814, Rücklauf 0x0818. Als Diagnose geführt und nicht für Anzeige oder Automationen gedacht: 0x55DE/0x55DD (Brennerstufen, Bedeutung unklar), 0x08A7, 0x7574 (Ölzähler des Reglers, liest 0), 0x3500, 0x5527.
+
+Offen und am Regler-Display gegenzuprüfen:
+- `burner_starts` (rechnerisch etwa 28 Starts je Stunde, auffällig hoch)
+- Bedeutung der Betriebsart-Codes 0 bis 4 (Beschriftung im Profil ist ungeprüft)
+- `room_setpoint_reduced_m2` liest an der echten Heizung 3 °C; die Adresse oder Einheit ist noch nicht bestätigt
+
+Alle Datenpunkte stehen auf `write.verified: false`.

@@ -28,3 +28,7 @@ Hinweis: Die Zuordnung der ID zur Regelungsfamilie stammt aus einer Community-Ta
 | Firmware-Version | nur der Software-Index `0x72` bekannt |
 
 Es wurden keine Eigenschaften anderer Heizungsmodelle übernommen.
+
+## Anlagenschema
+
+Adresse 0x7700 liefert 4. Das entspricht Heizkreis M2 plus Warmwasser, ohne ungemischten Heizkreis A1. Die Sensoren 5B und 17B sind nicht vorhanden. Das Typenschild wurde noch nicht abgeglichen.

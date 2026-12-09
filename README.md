@@ -2,13 +2,22 @@
 
 Lokales Gateway zwischen einer Viessmann-Ölheizung (Optolink) und Home Assistant – ohne Cloud, ohne Viessmann-Konto, ohne MQTT.
 
-Status: **Phase 1–3 (lesend) abgeschlossen**, Gateway-Anwendung noch nicht begonnen. Es erfolgen keine Schreibzugriffe auf die Heizung.
+Status: **Version 0.1.0.** Gateway mit REST-API, WebSocket, Token-Authentifizierung und Browser-Dashboard läuft im **Nur-Lese-Betrieb**. Schreibzugriffe sind eingebaut, aber standardmäßig abgeschaltet und bisher nicht an der echten Heizung getestet. Die native Home-Assistant-Integration folgt.
 
-## Ergebnisse bisher
+## Funktionen
+
+- Eigenes, schlankes Optolink-Protokoll (300/VS2), serielle Anfragen über eine Warteschlange, Zeitüberschreitungen, Wiederholungen, automatische Wiederverbindung, Statistik
+- Geräteprofile in YAML, die Zuordnung erfolgt über die gelesene Geräte-ID (aktuell `0x20C8`)
+- Cache mit Zeitstempel, Gültigkeit und Veraltungsmarkierung; Brennerstatus und Heizölverbrauch werden aus der Laufzeit berechnet
+- REST-API und WebSocket ([docs/api.md](docs/api.md))
+- Dashboard unter `http://<pi>:8080/` für Handy und Desktop: Anlagenschema, Verlauf, Verbrauch, Steuerung (gesperrt, solange Schreiben nicht freigegeben ist) und Systemstatus. Keine externen Dienste, funktioniert ohne Internet.
+- Die Heizung bleibt eigenständig: das Gateway greift nur lesend zu, außer bei ausdrücklicher Freigabe.
+
+## Ergebnisse der Analyse
 
 - Optolink-USB-Kabel: CH340 (`1a86:7523`), stabiler Pfad `/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0`
 - Protokoll: 300 (VS2), 4800 Baud 8E2
-- Geräte-ID `0x20C8` (Vitotronic 200 HO1, Familie VPlusHO1 laut openv)
+- Geräte-ID `0x20C8` (Vitotronic 200 HO1, Familie VPlusHO1 laut openv), Anlagenschema 4: Heizkreis M2 mit Warmwasser
 
 ## Dokumentation
 
@@ -19,23 +28,32 @@ Status: **Phase 1–3 (lesend) abgeschlossen**, Gateway-Anwendung noch nicht beg
 | [docs/device-identification.md](docs/device-identification.md) | Geräteidentifikation |
 | [docs/datapoints.md](docs/datapoints.md) | Datenpunktkatalog |
 | [docs/architecture.md](docs/architecture.md) | Architekturvergleich und Empfehlung |
+| [docs/installation.md](docs/installation.md) | Installation, Dienst, Dashboard |
+| [docs/configuration.md](docs/configuration.md) | Konfiguration, Schreibfreigabe |
+| [docs/api.md](docs/api.md) | REST und WebSocket |
+| [docs/troubleshooting.md](docs/troubleshooting.md) | Fehlersuche |
 | [docs/roadmap.md](docs/roadmap.md) | Roadmap |
 | [docs/changelog.md](docs/changelog.md) | Änderungen |
 
-## Lesenden Test ausführen
+## Schnellstart
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python scripts/optolink_read_probe.py --protocol 300 --read 0x0810:2
+cp config/config.example.yaml config/config.yaml
+.venv/bin/python -m app.main
 ```
 
-`scripts/optolink_read_probe.py` enthält ausschließlich Lese-Telegramme; Schreibfunktionen existieren dort nicht.
+Ohne Heizung zum Ausprobieren: `VLH_TRANSPORT=mock`. Details in [docs/installation.md](docs/installation.md).
+
+`scripts/optolink_read_probe.py` ist das eigenständige Lese-Werkzeug aus Phase 3 und enthält keine Schreibfunktion.
 
 ## Quellen und Lizenzen
 
 - [openv-Wiki](https://github.com/openv/openv/wiki) – Geräte-IDs, Adressen, Protokoll
 - [optolink-splitter](https://github.com/philippoo66/optolink-splitter) (GPL-3.0) – nur Referenz, kein Code übernommen
 - [vcontrold](https://github.com/openv/vcontrold) – Referenz
+- Viessmann-Datenpunktlisten (ViessData21) – Adressen und Typen für 0x20C8
+- Schrift Archivo (SIL OFL 1.1), Lizenztext in `app/web/static/fonts/`
 
 Die Nutzung erfolgt auf eigene Verantwortung. Die originale Viessmann-Regelung bleibt für Heizungsregelung und Sicherheitsfunktionen zuständig.

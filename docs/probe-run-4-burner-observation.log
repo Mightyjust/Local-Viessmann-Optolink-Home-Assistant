@@ -1,0 +1,363 @@
+Trying 300/VS2 init ...
+RESULT: protocol = 300
+[19:14:24] READ 0x00f8 len 2
+  -> 20 c8
+[19:14:24] READ 0x55de len 1
+  -> 0b
+[19:14:24] READ 0x55dd len 1
+  -> 3d
+[19:14:25] READ 0x0886 len 4
+  -> e8 ef 3e 01
+[19:14:25] READ 0x0816 len 2
+  -> 26 02
+[19:14:25] READ 0x0810 len 2
+  -> 4e 02
+[19:14:28] READ 0x00f8 len 2
+  -> 20 c8
+[19:14:29] READ 0x55de len 1
+  -> 0b
+[19:14:29] READ 0x55dd len 1
+  -> 3d
+[19:14:29] READ 0x0886 len 4
+  -> ed ef 3e 01
+[19:14:29] READ 0x0816 len 2
+  -> 26 02
+[19:14:30] READ 0x0810 len 2
+  -> 4e 02
+[19:14:33] READ 0x00f8 len 2
+  -> 20 c8
+[19:14:33] READ 0x55de len 1
+  -> 0b
+[19:14:33] READ 0x55dd len 1
+  -> 3d
+[19:14:34] READ 0x0886 len 4
+  -> f2 ef 3e 01
+[19:14:34] READ 0x0816 len 2
+  -> 21 02
+[19:14:34] READ 0x0810 len 2
+  -> 49 02
+[19:14:38] READ 0x00f8 len 2
+  -> 20 c8
+[19:14:38] READ 0x55de len 1
+  -> 0b
+[19:14:38] READ 0x55dd len 1
+  -> 3d
+[19:14:38] READ 0x0886 len 4
+  -> f6 ef 3e 01
+[19:14:39] READ 0x0816 len 2
+  -> 21 02
+[19:14:39] READ 0x0810 len 2
+  -> 49 02
+[19:14:42] READ 0x00f8 len 2
+  -> 20 c8
+[19:14:42] READ 0x55de len 1
+  -> 0b
+[19:14:43] READ 0x55dd len 1
+  -> 3d
+[19:14:43] READ 0x0886 len 4
+  -> fa ef 3e 01
+[19:14:43] READ 0x0816 len 2
+  -> 21 02
+[19:14:43] READ 0x0810 len 2
+  -> 49 02
+[19:14:47] READ 0x00f8 len 2
+  -> 20 c8
+[19:14:47] READ 0x55de len 1
+  -> 0b
+[19:14:47] READ 0x55dd len 1
+  -> 3d
+[19:14:47] READ 0x0886 len 4
+  -> ff ef 3e 01
+[19:14:48] READ 0x0816 len 2
+  -> 21 02
+[19:14:48] READ 0x0810 len 2
+  -> 44 02
+[19:14:51] READ 0x00f8 len 2
+  -> 20 c8
+[19:14:52] READ 0x55de len 1
+  -> 0b
+[19:14:52] READ 0x55dd len 1
+  -> 3d
+[19:14:52] READ 0x0886 len 4
+  -> 04 f0 3e 01
+[19:14:52] READ 0x0816 len 2
+  -> 21 02
+[19:14:53] READ 0x0810 len 2
+  -> 44 02
+[19:14:56] READ 0x00f8 len 2
+  -> 20 c8
+[19:14:56] READ 0x55de len 1
+  -> 0b
+[19:14:56] READ 0x55dd len 1
+  -> 3d
+[19:14:57] READ 0x0886 len 4
+  -> 08 f0 3e 01
+[19:14:57] READ 0x0816 len 2
+  -> 1c 02
+[19:14:57] READ 0x0810 len 2
+  -> 49 02
+[19:15:00] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:01] READ 0x55de len 1
+  -> 0b
+[19:15:01] READ 0x55dd len 1
+  -> 3d
+[19:15:01] READ 0x0886 len 4
+  -> 0d f0 3e 01
+[19:15:01] READ 0x0816 len 2
+  -> 1c 02
+[19:15:02] READ 0x0810 len 2
+  -> 49 02
+[19:15:05] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:05] READ 0x55de len 1
+  -> 0b
+[19:15:05] READ 0x55dd len 1
+  -> 3d
+[19:15:06] READ 0x0886 len 4
+  -> 12 f0 3e 01
+[19:15:06] READ 0x0816 len 2
+  -> 1c 02
+[19:15:06] READ 0x0810 len 2
+  -> 44 02
+[19:15:10] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:10] READ 0x55de len 1
+  -> 0b
+[19:15:10] READ 0x55dd len 1
+  -> 3d
+[19:15:10] READ 0x0886 len 4
+  -> 16 f0 3e 01
+[19:15:11] READ 0x0816 len 2
+  -> 1c 02
+[19:15:11] READ 0x0810 len 2
+  -> 44 02
+[19:15:14] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:14] READ 0x55de len 1
+  -> 0b
+[19:15:15] READ 0x55dd len 1
+  -> 3d
+[19:15:15] READ 0x0886 len 4
+  -> 1b f0 3e 01
+[19:15:15] READ 0x0816 len 2
+  -> 1c 02
+[19:15:15] READ 0x0810 len 2
+  -> 44 02
+[19:15:19] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:19] READ 0x55de len 1
+  -> 0b
+[19:15:19] READ 0x55dd len 1
+  -> 3d
+[19:15:19] READ 0x0886 len 4
+  -> 1f f0 3e 01
+[19:15:20] READ 0x0816 len 2
+  -> 1c 02
+[19:15:20] READ 0x0810 len 2
+  -> 44 02
+[19:15:23] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:23] READ 0x55de len 1
+  -> 0b
+[19:15:24] READ 0x55dd len 1
+  -> 3d
+[19:15:24] READ 0x0886 len 4
+  -> 24 f0 3e 01
+[19:15:24] READ 0x0816 len 2
+  -> 1c 02
+[19:15:25] READ 0x0810 len 2
+  -> 44 02
+[19:15:28] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:28] READ 0x55de len 1
+  -> 0b
+[19:15:28] READ 0x55dd len 1
+  -> 3d
+[19:15:29] READ 0x0886 len 4
+  -> 29 f0 3e 01
+[19:15:29] READ 0x0816 len 2
+  -> 18 02
+[19:15:29] READ 0x0810 len 2
+  -> 44 02
+[19:15:32] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:33] READ 0x55de len 1
+  -> 0b
+[19:15:33] READ 0x55dd len 1
+  -> 3d
+[19:15:33] READ 0x0886 len 4
+  -> 2d f0 3e 01
+[19:15:33] READ 0x0816 len 2
+  -> 18 02
+[19:15:34] READ 0x0810 len 2
+  -> 44 02
+[19:15:37] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:37] READ 0x55de len 1
+  -> 0b
+[19:15:37] READ 0x55dd len 1
+  -> 3d
+[19:15:38] READ 0x0886 len 4
+  -> 31 f0 3e 01
+[19:15:38] READ 0x0816 len 2
+  -> 18 02
+[19:15:38] READ 0x0810 len 2
+  -> 44 02
+[19:15:41] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:42] READ 0x55de len 1
+  -> 0b
+[19:15:42] READ 0x55dd len 1
+  -> 3d
+[19:15:42] READ 0x0886 len 4
+  -> 36 f0 3e 01
+[19:15:43] READ 0x0816 len 2
+  -> 18 02
+[19:15:43] READ 0x0810 len 2
+  -> 44 02
+[19:15:46] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:46] READ 0x55de len 1
+  -> 0b
+[19:15:47] READ 0x55dd len 1
+  -> 3d
+[19:15:47] READ 0x0886 len 4
+  -> 3b f0 3e 01
+[19:15:47] READ 0x0816 len 2
+  -> 18 02
+[19:15:47] READ 0x0810 len 2
+  -> 44 02
+[19:15:51] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:51] READ 0x55de len 1
+  -> 0b
+[19:15:51] READ 0x55dd len 1
+  -> 3d
+[19:15:51] READ 0x0886 len 4
+  -> 3f f0 3e 01
+[19:15:52] READ 0x0816 len 2
+  -> 18 02
+[19:15:52] READ 0x0810 len 2
+  -> 44 02
+[19:15:55] READ 0x00f8 len 2
+  -> 20 c8
+[19:15:55] READ 0x55de len 1
+  -> 0b
+[19:15:56] READ 0x55dd len 1
+  -> 3d
+[19:15:56] READ 0x0886 len 4
+  -> 44 f0 3e 01
+[19:15:56] READ 0x0816 len 2
+  -> 18 02
+[19:15:56] READ 0x0810 len 2
+  -> 44 02
+[19:16:00] READ 0x00f8 len 2
+  -> 20 c8
+[19:16:00] READ 0x55de len 1
+  -> 0b
+[19:16:00] READ 0x55dd len 1
+  -> 3d
+[19:16:01] READ 0x0886 len 4
+  -> 49 f0 3e 01
+[19:16:01] READ 0x0816 len 2
+  -> 18 02
+[19:16:01] READ 0x0810 len 2
+  -> 44 02
+[19:16:04] READ 0x00f8 len 2
+  -> 20 c8
+[19:16:05] READ 0x55de len 1
+  -> 0b
+[19:16:05] READ 0x55dd len 1
+  -> 3d
+[19:16:05] READ 0x0886 len 4
+  -> 4d f0 3e 01
+[19:16:05] READ 0x0816 len 2
+  -> 18 02
+[19:16:06] READ 0x0810 len 2
+  -> 44 02
+[19:16:09] READ 0x00f8 len 2
+  -> 20 c8
+[19:16:09] READ 0x55de len 1
+  -> 0b
+[19:16:09] READ 0x55dd len 1
+  -> 3d
+[19:16:10] READ 0x0886 len 4
+  -> 52 f0 3e 01
+[19:16:10] READ 0x0816 len 2
+  -> 18 02
+[19:16:10] READ 0x0810 len 2
+  -> 44 02
+[19:16:13] READ 0x00f8 len 2
+  -> 20 c8
+[19:16:14] READ 0x55de len 1
+  -> 0b
+[19:16:14] READ 0x55dd len 1
+  -> 3d
+[19:16:14] READ 0x0886 len 4
+  -> 56 f0 3e 01
+[19:16:14] READ 0x0816 len 2
+  -> 18 02
+[19:16:15] READ 0x0810 len 2
+  -> 44 02
+[19:16:18] READ 0x00f8 len 2
+  -> 20 c8
+[19:16:18] READ 0x55de len 1
+  -> 0b
+[19:16:19] READ 0x55dd len 1
+  -> 3d
+[19:16:19] READ 0x0886 len 4
+  -> 5b f0 3e 01
+[19:16:19] READ 0x0816 len 2
+  -> 18 02
+[19:16:19] READ 0x0810 len 2
+  -> 44 02
+[19:16:23] READ 0x00f8 len 2
+  -> 20 c8
+[19:16:23] READ 0x55de len 1
+  -> 0b
+[19:16:23] READ 0x55dd len 1
+  -> 3d
+[19:16:23] READ 0x0886 len 4
+  -> 5f f0 3e 01
+[19:16:24] READ 0x0816 len 2
+  -> 18 02
+[19:16:24] READ 0x0810 len 2
+  -> 44 02
+[19:16:27] READ 0x00f8 len 2
+  -> 20 c8
+[19:16:27] READ 0x55de len 1
+  -> 0b
+[19:16:28] READ 0x55dd len 1
+  -> 3d
+[19:16:28] READ 0x0886 len 4
+  -> 64 f0 3e 01
+[19:16:28] READ 0x0816 len 2
+  -> 15 02
+[19:16:28] READ 0x0810 len 2
+  -> 44 02
+[19:16:32] READ 0x00f8 len 2
+  -> 20 c8
+[19:16:32] READ 0x55de len 1
+  -> 0b
+[19:16:32] READ 0x55dd len 1
+  -> 3d
+[19:16:32] READ 0x0886 len 4
+  -> 69 f0 3e 01
+[19:16:33] READ 0x0816 len 2
+  -> 15 02
+[19:16:33] READ 0x0810 len 2
+  -> 44 02
+[19:16:36] READ 0x00f8 len 2
+  -> 20 c8
+[19:16:37] READ 0x55de len 1
+  -> 0b
+[19:16:37] READ 0x55dd len 1
+  -> 3d
+[19:16:37] READ 0x0886 len 4
+  -> 6d f0 3e 01
+[19:16:37] READ 0x0816 len 2
+  -> 15 02
+[19:16:38] READ 0x0810 len 2
+  -> 44 02
+SUMMARY: ok=180 failed=0
