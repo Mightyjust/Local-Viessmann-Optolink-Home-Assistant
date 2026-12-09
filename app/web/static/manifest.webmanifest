@@ -1,0 +1,9 @@
+{
+  "name": "Heizung",
+  "short_name": "Heizung",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0d1920",
+  "theme_color": "#12222b",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

@@ -1,0 +1,664 @@
+'use strict';
+/* Heizung dashboard. Plain JS, no external requests: works on a LAN without internet. */
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const TOKEN_KEY = 'vlh.token';
+
+const S = {
+  values: {}, burner: null, faults: null, status: null, caps: null, circuits: null, hot: null,
+  usage: null, catalog: null, diag: null, hist: null,
+  conn: { connected: true }, phase: 'starting',
+  ws: null, wsOpen: false, apiDown: false, lastOk: 0,
+  view: 'plant', range: 6, pending: {},
+  series: new Set(['boiler_temp', 'flow_temp_m2', 'dhw_temp', 'outside_temp']),
+};
+
+const SERIES = [
+  ['boiler_temp', 'Kessel', '#e8672a'],
+  ['flow_temp_m2', 'Vorlauf M2', '#8e5bd0'],
+  ['dhw_temp', 'Warmwasser', '#2e86ab'],
+  ['outside_temp', 'Außen', '#3c9d6b'],
+  ['flue_gas_temp', 'Abgas', '#7a8b94'],
+];
+
+/* ------------------------------------------------------------------ helpers */
+const nf = (d) => new Intl.NumberFormat('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const NF = [nf(0), nf(1), nf(2)];
+const fmt = (v, d = 1) => (v == null || Number.isNaN(v) ? '–' : NF[d].format(v));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const V = (n) => S.values[n];
+const num = (v) => (v && v.available && typeof v.value === 'number' ? v.value : null);
+const isStale = (v) => !!(v && v.available && (v.stale || !v.valid));
+const dur = (s) => {
+  if (s == null) return '';
+  if (s < 90) return `${Math.round(s)} s`;
+  if (s < 5400) return `${Math.round(s / 60)} min`;
+  const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+  return `${h} h ${m} min`;
+};
+
+const STOPS = [[0, [62, 124, 177]], [25, [79, 163, 165]], [45, [224, 177, 58]], [65, [232, 116, 42]], [90, [201, 58, 43]]];
+function tcolor(t) {
+  if (t == null) return null;
+  if (t <= STOPS[0][0]) return `rgb(${STOPS[0][1]})`;
+  for (let i = 1; i < STOPS.length; i++) {
+    if (t <= STOPS[i][0]) {
+      const [t0, c0] = STOPS[i - 1], [t1, c1] = STOPS[i];
+      const f = (t - t0) / (t1 - t0);
+      return `rgb(${c0.map((c, k) => Math.round(c + (c1[k] - c) * f))})`;
+    }
+  }
+  return `rgb(${STOPS[STOPS.length - 1][1]})`;
+}
+
+function toast(msg, bad = false) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.className = 'toast' + (bad ? ' bad' : '');
+  el.hidden = false;
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => { el.hidden = true; }, bad ? 6000 : 3500);
+}
+
+/* ---------------------------------------------------------------------- API */
+const token = () => localStorage.getItem(TOKEN_KEY) || '';
+
+async function api(path, opt = {}) {
+  const headers = { Authorization: `Bearer ${token()}`, ...(opt.headers || {}) };
+  if (opt.body) headers['Content-Type'] = 'application/json';
+  const res = await fetch(`/api/v1${path}`, { ...opt, headers });
+  if (res.status === 401) { showLogin(); throw Object.assign(new Error('auth'), { status: 401 }); }
+  if (!res.ok) {
+    let detail = null;
+    try { detail = (await res.json()).detail; } catch { /* ignore */ }
+    const msg = typeof detail === 'string' ? detail : detail?.message || `Fehler ${res.status}`;
+    throw Object.assign(new Error(msg), { status: res.status, detail });
+  }
+  return res.json();
+}
+
+function showLogin(msg) {
+  const dlg = $('#login');
+  if (!dlg.open) dlg.showModal();
+  const err = $('#login-err');
+  err.hidden = !msg;
+  err.textContent = msg || '';
+  setTimeout(() => $('#token-in').focus(), 50);
+}
+
+$('#login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const t = $('#token-in').value.trim();
+  const res = await fetch('/api/v1/status', { headers: { Authorization: `Bearer ${t}` } }).catch(() => null);
+  if (res && res.ok) {
+    localStorage.setItem(TOKEN_KEY, t);
+    $('#token-in').value = '';
+    $('#login').close();
+    boot();
+  } else {
+    showLogin(res ? 'Token ungültig.' : 'Gateway nicht erreichbar.');
+  }
+});
+
+/* ------------------------------------------------------------ data refresh */
+async function refreshCore() {
+  try {
+    const [values, burner, faults, status] = await Promise.all([
+      api('/values'), api('/burner'), api('/faults'), api('/status'),
+    ]);
+    S.values = values; S.burner = burner; S.faults = faults; S.status = status;
+    S.conn = status.connection; S.phase = status.phase;
+    S.apiDown = false; S.lastOk = Date.now();
+  } catch (e) {
+    if (e.status === 401) return;
+    if (e.status === 503) {                         // gateway up, device not ready yet
+      S.apiDown = false;
+      try { S.status = await api('/status'); S.phase = S.status.phase; S.conn = S.status.connection; } catch { /* ignore */ }
+    } else {
+      S.apiDown = true;
+    }
+  }
+  scheduleRender();
+}
+
+async function loadStatic() {
+  try {
+    const [caps, circuits, hot] = await Promise.all([api('/capabilities'), api('/heating-circuits'), api('/hot-water')]);
+    S.caps = caps; S.circuits = circuits; S.hot = hot;
+  } catch { /* retried on next boot/refresh */ }
+}
+
+/* ----------------------------------------------------------------- WebSocket */
+function connectWS() {
+  if (S.ws) return;
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(`${proto}://${location.host}/api/v1/ws`);
+  S.ws = ws;
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: token() }));
+  ws.onmessage = (ev) => onEvent(JSON.parse(ev.data));
+  ws.onclose = (ev) => {
+    S.ws = null; S.wsOpen = false; scheduleRender();
+    if (ev.code === 4401) { showLogin('Token ungültig oder abgelaufen.'); return; }
+    setTimeout(connectWS, 3000 + Math.random() * 2000);
+  };
+  ws.onerror = () => ws.close();
+}
+
+function onEvent(m) {
+  S.lastOk = Date.now();
+  switch (m.type) {
+    case 'snapshot':
+      S.wsOpen = true;
+      if (m.values) S.values = m.values;
+      if (m.burner) S.burner = m.burner;
+      if (m.connection) S.conn = m.connection;
+      if (m.phase) S.phase = m.phase;
+      break;
+    case 'value_changed': {
+      const v = S.values[m.name];
+      if (v) Object.assign(v, { value: m.value, available: true, valid: true, stale: false, age_s: 0, timestamp: new Date().toISOString() });
+      break;
+    }
+    case 'burner_started': case 'burner_stopped':
+      api('/burner').then((b) => { S.burner = b; scheduleRender(); }).catch(() => {});
+      return;
+    case 'fault_detected': case 'fault_cleared':
+      api('/faults').then((f) => { S.faults = f; scheduleRender(); }).catch(() => {});
+      return;
+    case 'connection_lost': S.conn = { ...S.conn, connected: false }; break;
+    case 'connection_restored': S.conn = { ...S.conn, connected: true }; refreshCore(); break;
+    case 'resync': refreshCore(); return;
+    default: return;
+  }
+  scheduleRender();
+}
+
+/* --------------------------------------------------------------- rendering */
+let raf = 0;
+function scheduleRender() {
+  if (raf) return;
+  raf = requestAnimationFrame(() => { raf = 0; render(); });
+}
+
+function render() {
+  renderHeader();
+  renderPlant();
+  if (S.view === 'control') updateControlNow();
+}
+
+function renderHeader() {
+  const el = $('#conn');
+  let state = 'ok', text = S.wsOpen ? 'Live' : 'Alle 15 s';
+  if (S.apiDown) { state = 'bad'; text = 'Gateway nicht erreichbar'; }
+  else if (S.phase === 'unsupported_device') { state = 'bad'; text = 'Gerät nicht unterstützt'; }
+  else if (S.phase !== 'running') { state = 'warn'; text = 'Startet …'; }
+  else if (S.conn && S.conn.connected === false) { state = 'bad'; text = 'Keine Verbindung zur Heizung'; }
+  else if (Date.now() - S.lastOk > 60000) { state = 'warn'; text = 'Verzögert'; }
+  el.dataset.state = state;
+  $('span', el).textContent = text;
+  el.title = S.lastOk ? `Letzte Aktualisierung vor ${dur((Date.now() - S.lastOk) / 1000)}` : '';
+
+  const d = S.status?.device;
+  $('#devname').textContent = d?.model ? `${d.model}, Gerät ${d.device_id}` : (d?.device_id ? `Gerät ${d.device_id}` : 'Verbinde …');
+
+  const banner = $('#banner');
+  let msg = null, info = false;
+  if (S.faults?.active) msg = 'Störung gemeldet. Die Regelung meldet eine Sammelstörung. Die Ursache steht am Regler.';
+  else if (S.apiDown) msg = 'Das Gateway antwortet nicht. Angezeigte Werte sind nicht aktuell.';
+  else if (S.conn && S.conn.connected === false && S.phase === 'running') msg = 'Keine Verbindung zur Heizung. Angezeigte Werte sind nicht aktuell.';
+  else if (S.phase === 'unsupported_device') msg = S.status?.detail || 'Für dieses Gerät gibt es kein Profil.';
+  else if (S.phase === 'connecting') { msg = S.status?.detail ? `Warte auf die Heizung: ${S.status.detail}` : 'Warte auf die Heizung …'; info = true; }
+  banner.hidden = !msg;
+  banner.textContent = msg || '';
+  banner.className = 'banner' + (info ? ' info' : '');
+}
+
+function setText(id, text, v) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('stale', isStale(v));
+}
+
+function renderPlant() {
+  const t = (n) => num(V(n));
+  const bt = t('boiler_temp'), dhw = t('dhw_temp'), flow = t('flow_temp_m2');
+  setText('t-boiler', fmt(bt), V('boiler_temp'));
+  setText('t-out', bt == null && t('outside_temp') == null ? '–' : `${fmt(t('outside_temp'))} °C`, V('outside_temp'));
+  setText('t-flue', t('flue_gas_temp') == null ? '–' : `${fmt(t('flue_gas_temp'), 0)} °C`, V('flue_gas_temp'));
+  setText('t-boiler-set', t('boiler_setpoint') == null ? '' : `Soll ${fmt(t('boiler_setpoint'))} °C`, V('boiler_setpoint'));
+  setText('t-dhw', fmt(dhw), V('dhw_temp'));
+  setText('t-dhw-set', t('dhw_setpoint') == null ? '' : `Soll ${fmt(t('dhw_setpoint'), 0)} °C`, V('dhw_setpoint'));
+  setText('t-flow', fmt(flow), V('flow_temp_m2'));
+  setText('t-room', t('room_setpoint_normal_m2') == null ? '' : `Raum-Soll ${fmt(t('room_setpoint_normal_m2'), 0)} °C`, V('room_setpoint_normal_m2'));
+  const circ = V('circulation_pump');
+  setText('t-circ', circ?.available ? `Zirkulation ${circ.value ? 'an' : 'aus'}` : '', circ);
+
+  const therm = $('#therm');
+  if (bt != null) {
+    const h = Math.max(0, Math.min(1, (bt - 10) / 80)) * 112;
+    therm.setAttribute('y', 196 - h); therm.setAttribute('height', h); therm.style.fill = tcolor(bt);
+  }
+  const fill = $('#tank-fill');
+  if (dhw != null) {
+    const h = Math.max(0, Math.min(1, (dhw - 10) / 60)) * 140;
+    fill.setAttribute('y', 436 - h); fill.setAttribute('height', h); fill.style.fill = tcolor(dhw);
+  }
+
+  const pumpL = V('dhw_charge_pump')?.value === true && !isStale(V('dhw_charge_pump'));
+  const pumpR = V('heating_pump_m2')?.value === true && !isStale(V('heating_pump_m2'));
+  $('#pump-l').classList.toggle('on', pumpL);
+  $('#pump-r').classList.toggle('on', pumpR);
+  $('#flow-l').classList.toggle('on', pumpL);
+  $('#flow-r').classList.toggle('on', pumpR);
+  $('#pipe-l').style.stroke = pumpL && bt != null ? tcolor(bt) : '';
+  $('#pipe-r').style.stroke = pumpR && flow != null ? tcolor(flow) : '';
+  $('#schema .rad').classList.toggle('on', pumpR);
+
+  const b = S.burner?.active;
+  const on = b && b.available && !isStale(b) ? b.value : null;
+  $('#flame').classList.toggle('on', on === true);
+  const line = $('#burner-line');
+  line.dataset.on = String(on);
+  let main = 'Brennerstatus wird ermittelt', sub = 'Dafür sind zwei Messungen nötig.';
+  if (b && b.available && isStale(b)) { main = 'Brennerstatus veraltet'; sub = 'Keine aktuelle Messung.'; }
+  else if (on === true) { main = 'Brenner läuft'; sub = S.burner.active_for_s != null ? `seit ${dur(S.burner.active_for_s)}` : ''; }
+  else if (on === false) { main = 'Brenner aus'; sub = S.burner.last_cycle_s ? `Letzter Lauf etwa ${dur(S.burner.last_cycle_s)}` : ''; }
+  $('#burner-main').textContent = main;
+  $('#burner-sub').textContent = sub;
+  line.title = b?.basis || '';
+
+  $('#facts').innerHTML = factsHtml();
+}
+
+const QDOUBT = 'Dieser Wert ist noch nicht am Regler-Display gegengeprüft.';
+const QENUM = 'Die Bedeutung dieser Codes ist noch nicht am Regler bestätigt.';
+function row(label, v, text, sub) {
+  const flagged = v && (v.status === 'tested_doubtful' || v.label_verified === false);
+  const q = flagged ? `<span class="q" title="${v.label_verified === false ? QENUM : QDOUBT}">?</span>` : '';
+  const stale = isStale(v) ? ' class="stale"' : '';
+  return `<li${stale}><span class="k">${esc(label)}${q}${sub ? `<small>${esc(sub)}</small>` : ''}</span><span class="v">${text}</span></li>`;
+}
+const val = (n, d = 1, unit = '°C') => { const x = num(V(n)); return x == null ? '–' : `${fmt(x, d)} <small>${unit}</small>`; };
+const onoff = (n) => { const v = V(n); return v?.available ? (v.value ? 'an' : 'aus') : '–'; };
+
+function factsHtml() {
+  if (!Object.keys(S.values).length) return '<p class="note">Noch keine Messwerte.</p>';
+  const rt = V('burner_runtime_s');
+  const hours = num(rt) == null ? '–' : `${fmt(num(rt) / 3600, 0)} <small>h</small>`;
+  const mode = V('operating_mode_m2');
+  const modeTxt = mode?.available ? esc(mode.value_label || `Code ${mode.value}`) : '–';
+  const clock = V('controller_clock');
+  const clockTxt = clock?.available ? new Date(clock.value).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–';
+  const sect = (h, rows) => `<h2>${h}</h2><ul class="rows">${rows.join('')}</ul>`;
+  return [
+    sect('Temperaturen', [
+      row('Außentemperatur', V('outside_temp'), val('outside_temp')),
+      row('Kessel', V('boiler_temp'), val('boiler_temp'), num(V('boiler_setpoint')) != null ? `Soll ${fmt(num(V('boiler_setpoint')))} °C` : ''),
+      row('Vorlauf Heizkreis M2', V('flow_temp_m2'), val('flow_temp_m2')),
+      row('Warmwasser', V('dhw_temp'), val('dhw_temp'), num(V('dhw_setpoint')) != null ? `Soll ${fmt(num(V('dhw_setpoint')), 0)} °C` : ''),
+      row('Abgas', V('flue_gas_temp'), val('flue_gas_temp')),
+    ]),
+    sect('Pumpen', [
+      row('Heizkreispumpe M2', V('heating_pump_m2'), onoff('heating_pump_m2')),
+      row('Speicherladepumpe', V('dhw_charge_pump'), onoff('dhw_charge_pump')),
+      row('Zirkulationspumpe', V('circulation_pump'), onoff('circulation_pump')),
+      row('Interne Pumpe', V('internal_pump'), onoff('internal_pump')),
+    ]),
+    sect('Brenner', [
+      row('Laufzeit gesamt', rt, hours),
+      row('Brennerstarts gesamt', V('burner_starts'), num(V('burner_starts')) == null ? '–' : fmt(num(V('burner_starts')), 0)),
+    ]),
+    sect('Einstellungen am Regler', [
+      row('Betriebsart M2', mode, modeTxt),
+      row('Raum-Soll normal', V('room_setpoint_normal_m2'), val('room_setpoint_normal_m2', 0)),
+      row('Raum-Soll reduziert', V('room_setpoint_reduced_m2'), val('room_setpoint_reduced_m2', 0)),
+      row('Heizkurve Neigung', V('heating_curve_slope_m2'), val('heating_curve_slope_m2', 1, '')),
+      row('Heizkurve Niveau', V('heating_curve_level_m2'), val('heating_curve_level_m2', 0, 'K')),
+      row('Reglerzeit', clock, clockTxt),
+    ]),
+  ].join('');
+}
+
+/* -------------------------------------------------------------------- trend */
+const chartEl = $('#chart');
+let chartData = null;
+
+async function loadTrend() {
+  const names = [...S.series, 'burner_active'].join(',');
+  try {
+    S.hist = await api(`/history?names=${names}&hours=${S.range}`);
+    drawChart();
+  } catch (e) {
+    $('#trend-note').textContent = e.status === 404 ? 'Der Verlauf ist abgeschaltet.' : 'Verlauf konnte nicht geladen werden.';
+  }
+}
+
+function renderChips() {
+  $('#series-chips').innerHTML = SERIES.map(([n, label, c]) =>
+    `<button class="chip-btn" style="--c:${c}" data-s="${n}" aria-pressed="${S.series.has(n)}"><i></i>${label}</button>`).join('');
+}
+
+function drawChart() {
+  const W = Math.max(280, chartEl.clientWidth || 340), H = 270;
+  chartEl.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const pad = { l: 34, r: 10, t: 10, b: 44 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  const now = Date.now() / 1000, t0 = now - S.range * 3600;
+  const active = SERIES.filter(([n]) => S.series.has(n));
+  const data = {};
+  let lo = Infinity, hi = -Infinity;
+  for (const [n] of active) {
+    const pts = (S.hist?.series?.[n] || []).filter((p) => p[0] >= t0);
+    data[n] = pts;
+    for (const p of pts) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); }
+  }
+  const any = Object.values(data).some((d) => d.length > 1);
+  $('#trend-note').textContent = any
+    ? 'Der Verlauf liegt im Arbeitsspeicher des Raspberry Pi (24 h) und beginnt nach einem Neustart neu. Die Langzeithistorie übernimmt Home Assistant.'
+    : 'Es gibt noch nicht genug Messpunkte. Der Verlauf füllt sich minütlich.';
+  if (!isFinite(lo)) { lo = 0; hi = 100; }
+  lo -= 1; hi += 1;
+  const raw = Math.max(hi - lo, 4) / 4, mag = 10 ** Math.floor(Math.log10(raw)), f = raw / mag;
+  const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag;
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const X = (t) => pad.l + ((t - t0) / (now - t0)) * pw;
+  const Y = (v) => pad.t + (1 - (v - lo) / (hi - lo)) * ph;
+  let g = '';
+  for (let v = lo; v <= hi + 1e-9; v += step) {
+    const y = Y(v);
+    g += `<line class="grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y}" y2="${y}"/><text x="${pad.l - 5}" y="${y + 3}" text-anchor="end">${fmt(v, 0)}</text>`;
+  }
+  for (let i = 0; i <= 3; i++) {
+    const t = t0 + ((now - t0) * i) / 3, x = X(t);
+    const d = new Date(t * 1000);
+    g += `<text x="${Math.min(x, W - 16)}" y="${H - 22}" text-anchor="${i === 0 ? 'start' : i === 3 ? 'end' : 'middle'}">${d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}</text>`;
+  }
+  for (const [n, , c] of active) {
+    const pts = data[n];
+    let d = '', prev = null;
+    for (const p of pts) {
+      d += `${prev == null || p[0] - prev > 300 ? 'M' : 'L'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`;
+      prev = p[0];
+    }
+    if (d) g += `<path class="ln" d="${d}" stroke="${c}"/>`;
+  }
+  const burner = (S.hist?.series?.burner_active || []).filter((p) => p[0] >= t0 - 86400);
+  for (let i = 0; i < burner.length; i++) {
+    if (burner[i][1] !== 1) continue;
+    const a = Math.max(burner[i][0], t0), b = Math.min(burner[i + 1] ? burner[i + 1][0] : now, now);
+    if (b > a) g += `<rect class="band" x="${X(a).toFixed(1)}" y="${H - 16}" width="${Math.max(1.5, X(b) - X(a)).toFixed(1)}" height="8" rx="2"/>`;
+  }
+  g += `<text x="${pad.l}" y="${H - 3}">Brenner an</text>`;
+  g += '<line class="cross" id="cross" y1="10" y2="' + (H - 34) + '" style="display:none"/>';
+  chartEl.innerHTML = g;
+  chartData = { data, pad, pw, t0, now, X, W, active };
+}
+
+function chartPointer(ev) {
+  if (!chartData) return;
+  const r = chartEl.getBoundingClientRect();
+  const x = ((ev.clientX - r.left) / r.width) * chartData.W;
+  const { pad, pw, t0, now, data, active } = chartData;
+  if (x < pad.l || x > pad.l + pw) return hideTip();
+  const t = t0 + ((x - pad.l) / pw) * (now - t0);
+  const cross = $('#cross');
+  cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.style.display = '';
+  const lines = active.map(([n, label, c]) => {
+    const pts = data[n];
+    if (!pts.length) return '';
+    let best = pts[0];
+    for (const p of pts) if (Math.abs(p[0] - t) < Math.abs(best[0] - t)) best = p;
+    return `<span style="color:${c}">■</span> ${label} <b>${fmt(best[1])} °C</b>`;
+  }).filter(Boolean);
+  const tip = $('#tip');
+  tip.innerHTML = `${new Date(t * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}<br>${lines.join('<br>')}`;
+  tip.hidden = false;
+  tip.style.left = x > chartData.W / 2 ? '8px' : 'auto';
+  tip.style.right = x > chartData.W / 2 ? 'auto' : '8px';
+}
+function hideTip() { $('#tip').hidden = true; const c = $('#cross'); if (c) c.style.display = 'none'; }
+chartEl.addEventListener('pointermove', chartPointer);
+chartEl.addEventListener('pointerdown', chartPointer);
+chartEl.addEventListener('pointerleave', hideTip);
+window.addEventListener('resize', () => { if (S.view === 'trend') drawChart(); });
+
+$('#series-chips').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-s]');
+  if (!b) return;
+  const n = b.dataset.s;
+  S.series.has(n) ? S.series.delete(n) : S.series.add(n);
+  renderChips(); loadTrend();
+});
+$('#range').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-h]');
+  if (!b) return;
+  S.range = Number(b.dataset.h);
+  $$('#range button').forEach((x) => x.classList.toggle('on', x === b));
+  loadTrend();
+});
+
+/* -------------------------------------------------------------------- usage */
+async function loadUsage() {
+  try { S.usage = await api('/consumption'); } catch (e) { $('#usage').innerHTML = `<p class="note">${e.status === 404 ? 'Verbrauchserfassung ist abgeschaltet.' : 'Verbrauch konnte nicht geladen werden.'}</p>`; return; }
+  const u = S.usage;
+  const cols = [['Heute', u.today], ['7 Tage', u.last_7_days], ['30 Tage', u.last_30_days], ['Gesamt', u.total]];
+  const cell = (fn) => cols.map(([, w]) => `<div class="n">${fn(w)}</div>`).join('');
+  const rows = [
+    ['Brennerlaufzeit', (w) => `${fmt(w.runtime_h, 1)} h`],
+    ['Brennerstarts', (w) => fmt(w.starts, 0)],
+    ['Heizöl', (w) => (w.liters == null ? '–' : `${fmt(w.liters, 0)} l`)],
+    ['Energie', (w) => (w.kwh == null ? '–' : `${fmt(w.kwh, 0)} kWh`)],
+  ];
+  $('#usage').innerHTML = `
+    <div class="bar"><h2 style="font-size:18px">Verbrauch <span class="tag">berechnet</span></h2></div>
+    <div class="grid4">
+      <div class="h"></div>${cols.map(([h]) => `<div class="h">${h}</div>`).join('')}
+      ${rows.map(([label, fn]) => `<div>${label}</div>${cell(fn)}`).join('')}
+    </div>
+    ${u.configured ? `<div class="callout">Berechnet aus der Brennerlaufzeit mit ${fmt(u.oil_flow_l_per_h, 2)} l/h Öldurchsatz${u.calibration_factor !== 1 ? ` und Kalibrierfaktor ${fmt(u.calibration_factor, 2)}` : ''}. Der Energiewert nutzt ${fmt(u.heating_value_kwh_per_l, 1)} kWh je Liter und beschreibt den Energieinhalt des Öls, nicht die abgegebene Wärme.</div>`
+      : `<div class="callout warn"><strong>Öldurchsatz fehlt.</strong> Heizöl und Energie erscheinen, sobald der Durchsatz der Düse in der Konfiguration steht (<code>consumption.oil_flow_l_per_h</code>). Ein Standardwert wird bewusst nicht angenommen. Laufzeit und Starts sind schon jetzt echte Zählerwerte.</div>`}
+    <p class="note">Erfassung seit ${esc(u.tracking_since)}. Ausfälle des Raspberry Pi werden über den Zähler der Regelung nachgeholt.${u.counter_resets || u.ignored_anomalies ? ` Zähler-Rücksetzungen: ${u.counter_resets}, verworfene Sprünge: ${u.ignored_anomalies}.` : ''}</p>`;
+}
+
+/* ------------------------------------------------------------------ control */
+const HINTS = { dhw_setpoint: 'Trinkwasserhygiene: Den Sollwert nicht dauerhaft unter 50 °C absenken.' };
+const mapTarget = () => {
+  const m = {};
+  for (const [cid, c] of Object.entries(S.circuits || {})) for (const [role, v] of Object.entries(c)) if (v && v.name) m[v.name] = { path: `/heating-circuits/${cid}`, role };
+  for (const [role, v] of Object.entries(S.hot || {})) if (v && v.name) m[v.name] = { path: '/hot-water', role: role === 'setpoint' ? 'setpoint' : role };
+  return m;
+};
+
+function renderControl() {
+  const caps = S.caps;
+  const box = $('#control');
+  if (!caps) { box.innerHTML = '<p class="note">Funktionen werden geladen …</p>'; return; }
+  const tgt = mapTarget();
+  const items = caps.writable_datapoints.filter((w) => tgt[w.name]);
+  const head = caps.writes_enabled
+    ? '<div class="callout">Änderungen werden erst nach Bestätigung gesendet und danach vom Regler zurückgelesen. Erst dann gelten sie als gesetzt.</div>'
+    : '<div class="callout warn"><strong>Steuern ist ausgeschaltet.</strong> Das Dashboard liest die Heizung nur. Schreiben wird in der Konfiguration (<code>writes.enabled</code>) und je Datenpunkt im Geräteprofil freigegeben, nach einem dokumentierten Erstest.</div>';
+  const group = (title, names) => {
+    const list = items.filter((w) => names(w.name));
+    if (!list.length) return '';
+    return `<div class="sec"><h2>${title}</h2>${list.map(ctlHtml).join('')}</div>`;
+  };
+  box.innerHTML = head
+    + group('Heizkreis M2', (n) => n.endsWith('_m2'))
+    + group('Warmwasser', (n) => n.startsWith('dhw'));
+}
+
+function ctlHtml(w) {
+  const open = w.writable_now;
+  const why = !S.caps.writes_enabled ? '' : (!w.verified ? 'Noch nicht freigegeben: Dieser Datenpunkt wurde noch nicht geprüft.' : '');
+  const hint = HINTS[w.name] ? `<p class="why">${esc(HINTS[w.name])}</p>` : '';
+  const dis = open ? '' : ' disabled';
+  if (w.enum) {
+    const modes = Object.entries(w.enum).filter(([k]) => Number(k) >= w.min && Number(k) <= w.max)
+      .map(([k, label]) => `<button data-mode="${k}" aria-pressed="false"${dis}>${esc(label)}</button>`).join('');
+    return `<div class="ctl" data-dp="${w.name}"><div class="head"><span class="name">${esc(w.label)}${w.enum_verified ? '' : `<span class="q" title="${QENUM}">?</span>`}</span><span class="now" data-now="${w.name}"></span></div>
+      <div class="modes">${modes}</div>${why ? `<p class="why">${why}</p>` : ''}</div>`;
+  }
+  const step = w.step || 1, dec = step < 1 ? 1 : 0;
+  return `<div class="ctl" data-dp="${w.name}" data-min="${w.min}" data-max="${w.max}" data-step="${step}" data-dec="${dec}">
+    <div class="head"><span class="name">${esc(w.label)}</span><span class="now" data-now="${w.name}"></span></div>
+    <div class="stepper">
+      <button class="s" data-d="-1" aria-label="Verringern"${dis}>−</button>
+      <output data-out>–</output>
+      <button class="s" data-d="1" aria-label="Erhöhen"${dis}>+</button>
+      <button class="primary apply" data-apply disabled>Übernehmen</button>
+    </div>${why ? `<p class="why">${why}</p>` : ''}${hint}</div>`;
+}
+
+function updateControlNow() {
+  for (const el of $$('[data-now]')) {
+    const v = V(el.dataset.now);
+    const label = v?.available ? (v.value_label || `${fmt(v.value, v.value % 1 ? 1 : 0)}${v.unit ? ' ' + v.unit : ''}`) : '–';
+    el.textContent = `Regler: ${label}`;
+  }
+  for (const c of $$('#control .ctl')) {
+    const n = c.dataset.dp, v = V(n);
+    if (c.querySelector('[data-mode]')) {
+      $$('[data-mode]', c).forEach((b) => b.setAttribute('aria-pressed', String(v?.available && Number(b.dataset.mode) === v.value)));
+      continue;
+    }
+    const out = $('[data-out]', c);
+    const pend = S.pending[n];
+    const cur = num(v);
+    out.textContent = fmt(pend ?? cur, Number(c.dataset.dec));
+    const apply = $('[data-apply]', c);
+    apply.disabled = !(pend != null && cur != null && Math.abs(pend - cur) > 1e-9) || !S.caps.writes_enabled;
+  }
+}
+
+$('#control').addEventListener('click', async (e) => {
+  const c = e.target.closest('.ctl');
+  if (!c) return;
+  const n = c.dataset.dp, tgt = mapTarget()[n];
+  const w = S.caps.writable_datapoints.find((x) => x.name === n);
+  const d = e.target.closest('[data-d]');
+  if (d && !d.disabled) {
+    const step = Number(c.dataset.step), min = Number(c.dataset.min), max = Number(c.dataset.max);
+    const base = S.pending[n] ?? num(V(n));
+    if (base == null) return;
+    const next = Math.round((base + Number(d.dataset.d) * step) / step) * step;
+    S.pending[n] = Math.min(max, Math.max(min, Number(next.toFixed(3))));
+    updateControlNow();
+    return;
+  }
+  const m = e.target.closest('[data-mode]');
+  const ap = e.target.closest('[data-apply]');
+  if (!m && !ap) return;
+  const value = m ? Number(m.dataset.mode) : S.pending[n];
+  const cur = V(n);
+  const label = m ? (w.enum[value] || value) : `${fmt(value, Number(c.dataset.dec))} ${w.unit || ''}`.trim();
+  const from = m ? (cur?.value_label || cur?.value) : `${fmt(num(cur), Number(c.dataset.dec))} ${w.unit || ''}`.trim();
+  if (!(await confirmDialog(`${w.label} ändern?`, `Von „${from}“ auf „${label}“. Der Regler bestätigt den Wert nach dem Schreiben durch Zurücklesen.`))) return;
+  try {
+    const r = await api(tgt.path, { method: 'PATCH', body: JSON.stringify({ [tgt.role]: value }) });
+    delete S.pending[n];
+    toast(`Gesetzt: ${w.label}, vom Regler bestätigt.`);
+    await refreshCore();
+    updateControlNow();
+    return r;
+  } catch (err) {
+    toast(err.message, true);
+  }
+});
+
+function confirmDialog(title, text) {
+  return new Promise((resolve) => {
+    const dlg = $('#confirm');
+    $('#confirm-title').textContent = title;
+    $('#confirm-text').textContent = text;
+    dlg.returnValue = 'cancel';
+    dlg.addEventListener('close', () => resolve(dlg.returnValue === 'ok'), { once: true });
+    dlg.showModal();
+  });
+}
+
+/* ------------------------------------------------------------------- system */
+const STATUS_LABEL = { tested: 'Getestet', tested_doubtful: 'Wert ungeprüft', documented: 'Dokumentiert', untested: 'Ungetestet', unsupported: 'Nicht verfügbar', unknown: 'Unbekannt' };
+
+async function loadSystem() {
+  const box = $('#system');
+  try {
+    const [status, diag, cat] = await Promise.all([api('/status'), api('/diagnostics'), api('/datapoints').catch(() => null)]);
+    S.status = status; S.diag = diag; S.catalog = cat;
+  } catch { box.innerHTML = '<p class="note">Systemdaten konnten nicht geladen werden.</p>'; return; }
+  const s = S.status, d = s.device || {}, o = S.diag.optolink;
+  const r = (k, v) => `<li><span class="k">${k}</span><span class="v">${v}</span></li>`;
+  const up = dur(s.uptime_s);
+  box.innerHTML = `
+    <div class="sec"><h2>Gateway</h2><ul class="rows">
+      ${r('Version', esc(s.version))}${r('Laufzeit', up)}${r('Status', esc(s.phase === 'running' ? 'Läuft' : s.phase))}
+      ${r('Schreibzugriff', s.writes_enabled ? 'freigegeben' : 'aus')}${r('Verbundene Live-Clients', s.websocket_clients)}
+    </ul></div>
+    <div class="sec"><h2>Heizung</h2><ul class="rows">
+      ${r('Modell', esc(d.model || '–'))}${r('Geräte-ID', esc(d.device_id || '–'))}${r('Erweiterte Kennung', esc(d.device_id_ext || '–'))}
+      ${r('Familie', esc(d.family || '–'))}${r('Protokoll', esc(d.protocol || '–'))}${r('Anlagenschema (Code)', esc(d.system_scheme ?? '–'))}
+    </ul>${d.verification ? `<p class="note">${esc(d.verification)}. Das Typenschild wurde noch nicht abgeglichen.</p>` : ''}</div>
+    <div class="sec"><h2>Kommunikation</h2><ul class="rows">
+      ${r('Verbindung', o.connected ? 'verbunden' : 'getrennt')}${r('Anfragen', fmt(o.requests, 0))}${r('Erfolgreich', fmt(o.successes, 0))}
+      ${r('Zeitüberschreitungen', fmt(o.timeouts, 0))}${r('Protokollfehler', fmt(o.protocol_errors, 0))}${r('Wiederholungen', fmt(o.retries, 0))}
+      ${r('Wiederverbindungen', fmt(o.reconnects, 0))}${r('Letzte erfolgreiche Abfrage', o.last_successful_read ? new Date(o.last_successful_read).toLocaleTimeString('de-DE') : '–')}
+      ${r('Letzter Fehler', esc(o.last_error || 'keiner'))}
+    </ul></div>
+    <div class="sec"><h2>Datenpunkte</h2>${catalogHtml()}</div>
+    <p class="note"><a class="link" href="/api/docs">API-Dokumentation</a>.
+      <button class="ghost" id="logout" style="margin-left:8px">Abmelden</button></p>`;
+  $('#logout').onclick = () => { localStorage.removeItem(TOKEN_KEY); location.reload(); };
+}
+
+function catalogHtml() {
+  const c = S.catalog;
+  if (!c) return '<p class="note">Katalog nicht verfügbar.</p>';
+  const counts = Object.entries(c.by_status).map(([k, n]) => `${n} ${STATUS_LABEL[k] || k}`).join(', ');
+  const items = c.datapoints.map((d) => `<div class="dp"><span>${esc(d.label)}${d.enabled ? '' : ' (abgeschaltet)'}</span><span class="tag">${STATUS_LABEL[d.status] || d.status}</span>
+    <small><code>${d.address}</code>, ${d.length} Byte, Gruppe ${esc(d.group)}${d.poll_s ? `, alle ${fmt(d.poll_s, 0)} s` : ', einmal beim Start'}${d.note ? `. ${esc(d.note)}` : ''}</small></div>`).join('');
+  return `<details><summary>${c.datapoints.length} Datenpunkte: ${esc(counts)}</summary>${items}</details>`;
+}
+
+/* ---------------------------------------------------------------- navigation */
+function setView(v) {
+  S.view = v;
+  $$('.view').forEach((s) => s.classList.toggle('on', s.id === `view-${v}`));
+  $$('#tabs button').forEach((b) => { const on = b.dataset.view === v; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  history.replaceState(null, '', `#${v}`);
+  if (v === 'trend') { renderChips(); loadTrend(); }
+  if (v === 'usage') loadUsage();
+  if (v === 'control') { renderControl(); updateControlNow(); }
+  if (v === 'system') loadSystem();
+  window.scrollTo(0, 0);
+}
+$('#tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) setView(b.dataset.view); });
+
+/* --------------------------------------------------------------------- boot */
+let timers = [];
+async function boot() {
+  timers.forEach(clearInterval); timers = [];
+  await Promise.all([refreshCore(), loadStatic()]);
+  connectWS();
+  timers.push(setInterval(refreshCore, 15000));
+  timers.push(setInterval(() => { renderHeader(); }, 5000));
+  timers.push(setInterval(() => {
+    if (S.view === 'trend') loadTrend();
+    if (S.view === 'usage') loadUsage();
+    if (S.view === 'system') loadSystem();
+  }, 60000));
+  const v = location.hash.slice(1);
+  if (['plant', 'trend', 'usage', 'control', 'system'].includes(v)) setView(v);
+}
+
+(function init() {
+  // Convenience for phones: open http://pi:8080/#token=... once; the token is stored and removed from the URL.
+  const m = location.hash.match(/token=([^&]+)/);
+  if (m) { localStorage.setItem(TOKEN_KEY, decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); }
+  fetch('/api/v1/health').then((r) => r.json()).catch(() => ({ auth_required: true })).then((h) => {
+    S.authRequired = h.auth_required !== false;
+    if (S.authRequired && !token()) { showLogin(); return; }
+    boot();
+  });
+})();
