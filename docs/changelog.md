@@ -17,3 +17,5 @@
 - Token lässt sich im Dashboard ändern (`POST /api/v1/token`), andere Sitzungen werden abgemeldet; 49 Tests.
 - Home-Assistant-Integration `custom_components/viessmann_local` (Sensoren, Binärsensoren, Config-Flow mit Neu-Authentifizierung, Schreib-Entitäten nur bei Freigabe), HACS-Metadaten und Validierungs-Workflow. Noch nicht in einer echten HA-Instanz getestet.
 - Demo-Betrieb nutzt eigene Zustandsdateien unter `data/demo/`.
+- Erster Schreibtest an der echten Heizung (Raum-Soll normal 22, 23, 22): erfolgreich, zurückgelesen und am Display bestätigt. Datenpunkt im Profil freigegeben, Schreiben im Betrieb weiterhin aus. `writes.test_release` und `scripts/write_test.py` hinzugefügt.
+- Display-Abgleich der Lesewerte dokumentiert.

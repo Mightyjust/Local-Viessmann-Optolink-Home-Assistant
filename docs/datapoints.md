@@ -65,3 +65,11 @@ Offen und am Regler-Display gegenzuprüfen:
 - `room_setpoint_reduced_m2` liest an der echten Heizung 3 °C; die Adresse oder Einheit ist noch nicht bestätigt
 
 Alle Datenpunkte stehen auf `write.verified: false`.
+
+## Abgleich mit dem Regler-Display (2026-12-09)
+
+Per Foto bestätigt: Raum-Soll normal 22 °C, Raum-Soll reduziert 3 °C, Warmwasser-Soll 55 °C, Heizkurve Neigung 1,2 und Niveau 3 K, Betriebsprogramm „Heizen und Warmwasser“ (Code 2), Brennerbetriebsstunden 5806 h (Zähler 0x0886), Vorlauf, Warmwasser-Ist, Außentemperatur, Kessel- und Abgastemperatur sowie Pumpenzustände. Das Display bietet nur drei Betriebsprogramme (Heizen und Warmwasser, Nur Warmwasser, Abschaltbetrieb); die Codes 3 und 4 (dauernd reduziert/normal) bleiben unbestätigt. Brennerstarts zeigt das Display nicht an, der Zähler 0x088A bleibt „Wert fraglich“. Ein Typenschild gibt es an der Anlage nicht.
+
+Zeitprogramme laut Display: Heizung HK2 Mo bis So 15:30 bis 22:00 Normal, Warmwasser Mo bis So 02:30 bis 08:00 Ein. Sie werden vom Gateway weder gelesen noch geschrieben.
+
+Schreibzugriff bestätigt für `room_setpoint_normal_m2` (siehe write-test-plan.md).

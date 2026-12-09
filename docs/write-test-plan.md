@@ -33,3 +33,19 @@ Diese Werte werden an der Anlage nicht verändert, außer dem Testobjekt, und di
 ## Abbruch
 
 Bei jedem Fehler (Zeitüberschreitung, abweichender Wert beim Zurücklesen, unerwartete Anzeige) wird nicht weiter geschrieben. Wiederherstellung: `restore`, oder den Wert direkt am Regler auf 22 °C stellen. Der Heizbetrieb bleibt in jedem Fall Sache des Reglers.
+
+## Ergebnis (2026-12-09)
+
+Der Test verlief wie geplant und ohne Auffälligkeiten.
+
+| Schritt | Geschrieben | Zurückgelesen | Display |
+|---|---|---|---|
+| identity | 22 | 22 | 22 |
+| change | 23 | 23 | 23 (erschien mit kurzer Verzögerung) |
+| restore | 22 | 22 | 22 |
+
+Damit ist das Schreibtelegramm (Funktion 0x02) samt Quittung an dieser Anlage bestätigt. `room_setpoint_normal_m2` steht seitdem im Profil auf `write.verified: true`. Das Gateway schreibt trotzdem nur, wenn `writes.enabled: true` in der Konfiguration steht; nach dem Test wurde es wieder auf `false` gesetzt.
+
+Hinweis: Das Display übernimmt einen geschriebenen Wert mit einigen Sekunden Verzögerung. Die Rücklese-Prüfung des Gateways kommt unmittelbar und war trotzdem jedes Mal erfolgreich.
+
+Nicht getestet und weiterhin gesperrt: Betriebsart, reduzierter Raum-Soll, Warmwasser-Soll, Heizkurve.

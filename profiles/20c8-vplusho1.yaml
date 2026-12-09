@@ -115,8 +115,8 @@ datapoints:
     range: [3, 37]
     status: tested
     source: dplist
-    note: "Gelesener Wert 22"
-    write: {verified: false, min: 10, max: 30, step: 1}
+    note: "Am Display bestätigt (22). Schreibtest 2026-12-09 erfolgreich: 22 auf 22, 23 und zurück auf 22, jeweils zurückgelesen und am Display bestätigt (docs/write-test-protocol.md)."
+    write: {verified: true, min: 10, max: 30, step: 1}
   - name: room_setpoint_reduced_m2
     label: "Raum-Solltemperatur reduziert M2"
     addr: 0x3307
