@@ -24,3 +24,4 @@
 - Zeitprogramme lesbar: Typ `schedule` im Profil, `GET /api/v1/schedules`, Anzeige im Dashboard (Heizung M2, Warmwasser, Zirkulation). Tests angepasst (56).
 - Zeitprogramme schreiben: `PUT /api/v1/schedules/{programm}/{tag}` mit Prüfung (max. 4 Fenster, aufsteigend, 10-Minuten-Raster) und Rücklesen. Warmwasser am Display getestet (Mittwoch, Sonntag mit zwei Fenstern) und freigegeben; Heizung M2 noch gesperrt. 58 Tests.
 - Zeitprogramme Heizung M2 am Display getestet (Mittwoch, Sonntag mit zwei Fenstern) und freigegeben. Schreibzugriff im Betrieb eingeschaltet.
+- Heizungsprogramm M2: alle sieben Tage lückenlos im ersten Fenster (15:30–22:00), per Gateway geschrieben und zurückgelesen.
