@@ -14,7 +14,7 @@
 # writes.enabled in der Konfiguration gesetzt UND write.verified: true im Profil steht
 # (nur nach ausdrücklicher Freigabe und dokumentiertem Test, siehe docs/write-test-plan.md).
 # Zeitprogramme (Typ schedule): Warmwasser und Heizung M2 sind getestet und freigegeben (Mittwoch und
-# Sonntag am Display bestätigt), Zirkulation wird nur gelesen.
+# Sonntag am Display bestätigt). Die Anlage hat keine Zirkulation (am Display nicht vorhanden), deshalb nicht im Profil.
 
 profile:
   device_id: "20C8"
@@ -58,13 +58,11 @@ holidays:
 schedules:
   m2_heating: [schedule_hk_m2_mo, schedule_hk_m2_di, schedule_hk_m2_mi, schedule_hk_m2_do, schedule_hk_m2_fr, schedule_hk_m2_sa, schedule_hk_m2_so]
   hot_water: [schedule_dhw_mo, schedule_dhw_di, schedule_dhw_mi, schedule_dhw_do, schedule_dhw_fr, schedule_dhw_sa, schedule_dhw_so]
-  circulation: [schedule_zp_mo, schedule_zp_di, schedule_zp_mi, schedule_zp_do, schedule_zp_fr, schedule_zp_sa, schedule_zp_so]
 
 hot_water:
   temperature: dhw_temp
   setpoint: dhw_setpoint
   charge_pump: dhw_charge_pump
-  circulation_pump: circulation_pump
 
 datapoints:
   # ---------------------------------------------------------------- info
@@ -94,7 +92,6 @@ datapoints:
   - {name: internal_pump,    label: "Interne Pumpe",         addr: 0x7660, length: 1, type: bool, group: pumps, kind: status, status: tested, source: dplist, note: "1 = an beobachtet"}
   - {name: heating_pump_m2,  label: "Heizkreispumpe M2",     addr: 0x7665, length: 1, type: bool, group: pumps, kind: status, status: tested, source: dplist, note: "1 = an beobachtet"}
   - {name: dhw_charge_pump,  label: "Speicherladepumpe",     addr: 0x6513, length: 1, type: bool, group: pumps, kind: status, status: tested, source: dplist, note: "bisher nur 0 beobachtet, Ein-Zustand noch nicht gesehen"}
-  - {name: circulation_pump, label: "Zirkulationspumpe",     addr: 0x6515, length: 1, type: bool, group: pumps, kind: status, status: tested, source: dplist, note: "bisher nur 0 beobachtet"}
 
   # -------------------------------------------------------------- faults
   - {name: fault_collective, label: "Sammelstörung",         addr: 0x0A82, length: 1, type: bool, group: faults, kind: fault, status: tested_doubtful, source: dplist, note: "0 = keine Störung; Störungszustand (1) noch nie beobachtet"}
@@ -201,7 +198,7 @@ datapoints:
 
   # ------------------------------------------------------------ schedules (nur lesen)
   # Adressen: je Wochentag 8 Byte (4 Ein/Aus-Paare, Byte = Stunde*8 + Minute/10, 0xFF = unbenutzt).
-  # Heizung M2 ab 0x3000, Warmwasser ab 0x2100, Zirkulation ab 0x2200, Montag zuerst.
+  # Heizung M2 ab 0x3000, Warmwasser ab 0x2100, Montag zuerst.
   # Mo, Di und So wurden gelesen und stimmen mit dem Display überein (Heizung HK2 15:30-22:00, Warmwasser 02:30-08:00).
   # Die Zuordnung der übrigen Tage folgt der openv-Reihenfolge; an dieser Anlage sind alle Tage gleich.
   - {name: schedule_hk_m2_mo, label: "Zeitprogramm Heizung M2 Montag", addr: 0x3000, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: true}}
@@ -218,10 +215,3 @@ datapoints:
   - {name: schedule_dhw_fr, label: "Zeitprogramm Warmwasser Freitag", addr: 0x2120, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: true}}
   - {name: schedule_dhw_sa, label: "Zeitprogramm Warmwasser Samstag", addr: 0x2128, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: true}}
   - {name: schedule_dhw_so, label: "Zeitprogramm Warmwasser Sonntag", addr: 0x2130, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: true}}
-  - {name: schedule_zp_mo, label: "Zeitprogramm Zirkulation Montag", addr: 0x2200, length: 8, type: schedule, group: schedules, kind: setting, status: tested_doubtful, source: openv, expose: diagnostic, note: "Am Display nicht geprüft; Werte entsprechen dem Warmwasserprogramm"}
-  - {name: schedule_zp_di, label: "Zeitprogramm Zirkulation Dienstag", addr: 0x2208, length: 8, type: schedule, group: schedules, kind: setting, status: tested_doubtful, source: openv, expose: diagnostic, note: "Am Display nicht geprüft; Werte entsprechen dem Warmwasserprogramm"}
-  - {name: schedule_zp_mi, label: "Zeitprogramm Zirkulation Mittwoch", addr: 0x2210, length: 8, type: schedule, group: schedules, kind: setting, status: tested_doubtful, source: openv, expose: diagnostic, note: "Am Display nicht geprüft; Werte entsprechen dem Warmwasserprogramm"}
-  - {name: schedule_zp_do, label: "Zeitprogramm Zirkulation Donnerstag", addr: 0x2218, length: 8, type: schedule, group: schedules, kind: setting, status: tested_doubtful, source: openv, expose: diagnostic, note: "Am Display nicht geprüft; Werte entsprechen dem Warmwasserprogramm"}
-  - {name: schedule_zp_fr, label: "Zeitprogramm Zirkulation Freitag", addr: 0x2220, length: 8, type: schedule, group: schedules, kind: setting, status: tested_doubtful, source: openv, expose: diagnostic, note: "Am Display nicht geprüft; Werte entsprechen dem Warmwasserprogramm"}
-  - {name: schedule_zp_sa, label: "Zeitprogramm Zirkulation Samstag", addr: 0x2228, length: 8, type: schedule, group: schedules, kind: setting, status: tested_doubtful, source: openv, expose: diagnostic, note: "Am Display nicht geprüft; Werte entsprechen dem Warmwasserprogramm"}
-  - {name: schedule_zp_so, label: "Zeitprogramm Zirkulation Sonntag", addr: 0x2230, length: 8, type: schedule, group: schedules, kind: setting, status: tested_doubtful, source: openv, expose: diagnostic, note: "Am Display nicht geprüft; Werte entsprechen dem Warmwasserprogramm"}

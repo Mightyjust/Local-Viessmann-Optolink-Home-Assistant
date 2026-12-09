@@ -206,7 +206,7 @@ class HeatingService:
             released = all(by_name[n].write is not None and by_name[n].write.verified for n in names)
             out[sid] = {
                 "writable": bool(self.writes_enabled and released),
-                "label": {"m2_heating": "Heizung M2", "hot_water": "Warmwasser", "circulation": "Zirkulation"}.get(sid, sid),
+                "label": {"m2_heating": "Heizung M2", "hot_water": "Warmwasser"}.get(sid, sid),
                 "days": days,
                 "uniform": bool(known) and len(known) == 7 and all(k == known[0] for k in known),
                 "status": days["mo"]["status"],

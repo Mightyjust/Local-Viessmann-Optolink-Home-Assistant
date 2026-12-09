@@ -295,7 +295,7 @@ def test_schedules_are_read_and_exposed(app_env):
         s = c.get("/api/v1/schedules", headers=auth(gw)).json()
         assert s["m2_heating"]["days"]["mo"]["slots"] == [{"on": "15:30", "off": "22:00"}]
         assert s["hot_water"]["days"]["so"]["slots"] == [{"on": "02:30", "off": "08:00"}]
-        assert s["m2_heating"]["uniform"] is True and s["circulation"]["status"] == "tested_doubtful"
+        assert s["m2_heating"]["uniform"] is True and "circulation" not in s
 
 
 def test_schedule_write_is_gated_validated_and_read_back(app_env):

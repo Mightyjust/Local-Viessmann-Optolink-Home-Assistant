@@ -247,8 +247,6 @@ function renderPlant() {
   setText('t-dhw-set', t('dhw_setpoint') == null ? '' : `Soll ${fmt(t('dhw_setpoint'), 0)} °C`, V('dhw_setpoint'));
   setText('t-flow', fmt(flow), V('flow_temp_m2'));
   setText('t-room', t('room_setpoint_normal_m2') == null ? '' : `Raum-Soll ${fmt(t('room_setpoint_normal_m2'), 0)} °C`, V('room_setpoint_normal_m2'));
-  const circ = V('circulation_pump');
-  setText('t-circ', circ?.available ? `Zirkulation ${circ.value ? 'an' : 'aus'}` : '', circ);
 
   const therm = $('#therm');
   if (bt != null) {
@@ -353,7 +351,6 @@ function factsHtml() {
     sect('Pumpen', [
       row('Heizkreispumpe M2', V('heating_pump_m2'), onoff('heating_pump_m2')),
       row('Speicherladepumpe', V('dhw_charge_pump'), onoff('dhw_charge_pump')),
-      row('Zirkulationspumpe', V('circulation_pump'), onoff('circulation_pump')),
       row('Interne Pumpe', V('internal_pump'), onoff('internal_pump')),
     ]),
     sect('Brenner', [
@@ -669,8 +666,8 @@ function confirmDialog(title, text) {
 /* -------------------------------------------------------------------- times */
 const T_DAYS = [['mo', 'Montag', 'Mo'], ['di', 'Dienstag', 'Di'], ['mi', 'Mittwoch', 'Mi'], ['do', 'Donnerstag', 'Do'],
   ['fr', 'Freitag', 'Fr'], ['sa', 'Samstag', 'Sa'], ['so', 'Sonntag', 'So']];
-const T_PROGS = [['m2_heating', 'Heizung'], ['hot_water', 'Warmwasser'], ['circulation', 'Zirkulation']];
-const T_OFF = { m2_heating: 'Ganztägig reduziert', hot_water: 'Warmwasser aus', circulation: 'Zirkulation aus' };
+const T_PROGS = [['m2_heating', 'Heizung'], ['hot_water', 'Warmwasser']];
+const T_OFF = { m2_heating: 'Ganztägig reduziert', hot_water: 'Warmwasser aus' };
 S.zt = { prog: 'm2_heating', day: 'mo', draft: null, targets: new Set(['mo']), dirty: false };
 
 const tMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
@@ -905,7 +902,6 @@ function checkHtml() {
   const readOk = c.by_status.tested || 0, readDoubt = c.by_status.tested_doubtful || 0, na = c.by_status.unsupported || 0;
   const li = (cls, t) => `<li class="${cls}"><i aria-hidden="true"></i><span>${esc(t)}</span></li>`;
   const open = [
-    'Zirkulation: Ob eine Pumpe vorhanden ist, ist noch nicht geklärt. Das Programm wird nur angezeigt.',
     'Brennerstarts: Zählerstand noch nicht am Display bestätigt.',
     'Fehlerhistorie: wird nicht gelesen, nur die Sammelstörung.',
     'Typenschild: noch nicht mit der Geräte-ID abgeglichen.',
