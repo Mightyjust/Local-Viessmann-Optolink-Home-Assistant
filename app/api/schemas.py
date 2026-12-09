@@ -56,3 +56,8 @@ class WriteResult(BaseModel):
 
 class WriteResponse(BaseModel):
     results: list[WriteResult]
+
+
+class TokenChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    new_token: str | None = Field(default=None, description="Own token; omit to generate a random one")

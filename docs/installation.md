@@ -47,6 +47,8 @@ Beim ersten Start entsteht `data/api_token` (Rechte 600). Ausgeben mit `cat data
 
 Das Dashboard liegt unter `http://<pi>:8080/`. Auf dem Handy kann der Token einmalig über `http://<pi>:8080/#token=<TOKEN>` übernommen werden. Er wird dann im Browser gespeichert und aus der Adresszeile entfernt.
 
+Ändern lässt sich der Token im Dashboard unter System, Token ändern (16 bis 128 sichtbare Zeichen oder leer für einen zufälligen). Danach müssen sich alle anderen Geräte neu anmelden.
+
 Das Gateway gehört nur ins lokale Netz. Es gibt kein TLS; nicht ins Internet weiterleiten.
 
 ## Tests

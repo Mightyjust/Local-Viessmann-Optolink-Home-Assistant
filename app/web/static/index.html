@@ -161,6 +161,30 @@
   </form>
 </dialog>
 
+<dialog id="tokdlg">
+  <form method="dialog" id="tok-form">
+    <h2>Token ändern</h2>
+    <div id="tok-edit">
+      <p>Nach dem Ändern müssen sich alle anderen Geräte mit dem neuen Token anmelden, auch Home Assistant, sobald es angebunden ist.</p>
+      <label for="tok-new">Neuer Token</label>
+      <input id="tok-new" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Leer lassen für einen zufälligen Token" minlength="16" maxlength="128">
+      <p id="tok-err" class="err" hidden></p>
+      <div class="row">
+        <button value="cancel" class="ghost" type="button" id="tok-cancel">Abbrechen</button>
+        <button class="primary" type="submit" id="tok-save">Token ändern</button>
+      </div>
+    </div>
+    <div id="tok-done" hidden>
+      <p>Der neue Token ist gespeichert und gilt ab sofort. Dieses Gerät bleibt angemeldet. Notiere ihn jetzt, er wird nicht noch einmal angezeigt.</p>
+      <output id="tok-show" class="tokshow"></output>
+      <div class="row">
+        <button class="ghost" type="button" id="tok-copy">Kopieren</button>
+        <button class="primary" type="button" id="tok-close">Fertig</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="confirm">
   <form method="dialog" id="confirm-form">
     <h2 id="confirm-title">Wert setzen?</h2>

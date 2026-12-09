@@ -299,3 +299,6 @@ summary { padding: 12px 0; cursor: pointer; font-weight: 550; }
   .schema .flowline.on, .schema .pump.on .rotor, .schema .flame.on { animation: none; }
   .schema .fill, .schema .tankfill, .schema .pipe { transition: none; }
 }
+
+.tokshow { display: block; margin: 10px 0 14px; padding: 12px; border-radius: 8px; background: var(--fog); border: 1px solid var(--line, rgba(0,0,0,.15)); font-family: ui-monospace, monospace; font-size: 14px; word-break: break-all; user-select: all; }
+#tokdlg input { width: 100%; }

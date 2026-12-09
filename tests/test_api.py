@@ -205,3 +205,50 @@ def test_dashboard_is_served(app_env):
         assert r.status_code == 200 and "Heizung" in r.text
         assert c.get("/app.js").status_code == 200 and c.get("/fonts/archivo-var.woff2").status_code == 200
         assert "no-cache" in r.headers["cache-control"]
+
+
+def test_token_can_be_replaced_and_old_one_stops_working(app_env, tmp_path):
+    app, gw, *_ = app_env()
+    with TestClient(app) as c:
+        ready(c, gw)
+        old = gw.token
+        r = c.post("/api/v1/token", json={}, headers=auth(gw))
+        assert r.status_code == 200 and r.json()["token"] and r.json()["token"] != old
+        new = r.json()["token"]
+        assert c.get("/api/v1/values", headers={"Authorization": f"Bearer {old}"}).status_code == 401
+        assert c.get("/api/v1/values", headers={"Authorization": f"Bearer {new}"}).status_code == 200
+        f = tmp_path / "token"
+        assert f.read_text().strip() == new and (f.stat().st_mode & 0o777) == 0o600
+
+
+def test_own_token_is_validated_and_not_echoed(app_env):
+    app, gw, *_ = app_env()
+    with TestClient(app) as c:
+        ready(c, gw)
+        for bad in ("short", "has space in it 1234567890", "umlaut-ä-1234567890123", "x" * 200):
+            assert c.post("/api/v1/token", json={"new_token": bad}, headers=auth(gw)).status_code == 422
+        good = "my-own-token-0123456789"
+        r = c.post("/api/v1/token", json={"new_token": good}, headers=auth(gw))
+        assert r.status_code == 200 and r.json()["token"] is None and gw.token == good
+        assert c.post("/api/v1/token", json={}).status_code == 401
+
+
+def test_token_change_logs_out_websockets(app_env):
+    app, gw, *_ = app_env()
+    with TestClient(app) as c:
+        ready(c, gw)
+        with c.websocket_connect("/api/v1/ws") as ws:
+            ws.send_json({"type": "auth", "token": gw.token})
+            assert ws.receive_json()["type"] == "snapshot"
+            c.post("/api/v1/token", json={}, headers=auth(gw))
+            with pytest.raises(WebSocketDisconnect) as exc:
+                for _ in range(40):
+                    ws.receive_json()
+            assert exc.value.code == 4401
+
+
+def test_token_change_is_refused_without_authentication(app_env):
+    app, gw, *_ = app_env(auth=False)
+    with TestClient(app) as c:
+        wait_for(lambda: gw.phase == "running")
+        assert c.post("/api/v1/token", json={}).status_code == 409

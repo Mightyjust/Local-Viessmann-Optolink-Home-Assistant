@@ -17,7 +17,12 @@ from ..optolink.exceptions import (
 from ..services.gateway import Gateway
 from ..services.heating_service import HeatingService, WriteFailed
 from .dependencies import get_gateway, get_heating, require_auth
-from .schemas import CircuitPatch, HealthOut, HotWaterPatch, ValueOut, WriteResponse
+from ..core.security import generate_token, validate_token, write_token
+from .schemas import CircuitPatch, HealthOut, HotWaterPatch, TokenChange, ValueOut, WriteResponse
+
+import logging
+
+log = logging.getLogger("api")
 
 public = APIRouter(prefix="/api/v1", tags=["system"])
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(require_auth)])
@@ -207,3 +212,18 @@ async def patch_hot_water(body: HotWaterPatch, h: HeatingService = Depends(get_h
     if dp is None:
         raise HTTPException(422, "hot water setpoint not supported")
     return await _apply(h, [(dp, fields["setpoint"])], "api:hot-water")
+
+
+@router.post("/token", tags=["system"], summary="Replace the API token (all other sessions are logged out)")
+async def change_token(body: TokenChange, gw: Gateway = Depends(get_gateway)) -> dict:
+    if gw.token is None:
+        raise HTTPException(409, "authentication is disabled")
+    new = body.new_token if body.new_token is not None else generate_token()
+    problem = validate_token(new)
+    if problem:
+        raise HTTPException(422, problem)
+    write_token(gw.settings.path(gw.settings.auth.token_file), new)
+    gw.token = new
+    gw.hub.publish({"type": "token_changed"})
+    log.warning("API token replaced")           # never logs the token itself
+    return {"changed": True, "token": new if body.new_token is None else None}

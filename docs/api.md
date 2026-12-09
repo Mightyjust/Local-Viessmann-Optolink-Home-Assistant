@@ -24,6 +24,7 @@ Alle Endpunkte außer `/api/v1/health` verlangen den Token als `Authorization: B
 | GET | `/api/v1/faults` | Störungen |
 | GET | `/api/v1/diagnostics` | Kommunikationsstatistik |
 | GET | `/api/v1/history?names=a,b&hours=6` | Verlauf der letzten Stunden (Arbeitsspeicher) |
+| POST | `/api/v1/token` | Token ersetzen (`{"new_token": "..."}` oder leer für einen zufälligen); alle WebSocket-Sitzungen werden mit 4401 beendet |
 | PATCH | `/api/v1/heating-circuits/{id}` | Schreiben, nur bei Freigabe |
 | PATCH | `/api/v1/hot-water` | Schreiben, nur bei Freigabe |
 

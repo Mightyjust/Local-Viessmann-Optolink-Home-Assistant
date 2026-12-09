@@ -14,3 +14,4 @@
 - Browser-Dashboard (mobil und Desktop, hell und dunkel, lokale Schrift).
 - 45 automatische Tests; systemd-Dienst (User-Variante ohne sudo, System-Variante mit Härtung).
 - Erster Lesebetrieb an der echten Heizung: 62 von 62 Anfragen ohne Fehler, 52 MB RAM, unter 2 % CPU.
+- Token lässt sich im Dashboard ändern (`POST /api/v1/token`), andere Sitzungen werden abgemeldet; 49 Tests.

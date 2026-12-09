@@ -52,7 +52,11 @@ async def ws_endpoint(websocket: WebSocket) -> None:
                     await websocket.send_json({"type": "pong"})
                 recv = asyncio.create_task(websocket.receive_text())
             if get in done:
-                await websocket.send_json(get.result())
+                event = get.result()
+                if event.get("type") == "token_changed":
+                    await websocket.close(code=4401)      # everyone must log in again with the new token
+                    return
+                await websocket.send_json(event)
                 get = asyncio.create_task(queue.get())
     except (WebSocketDisconnect, RuntimeError):
         pass

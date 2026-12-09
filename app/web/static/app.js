@@ -134,12 +134,18 @@ function connectWS() {
   if (S.ws) return;
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   const ws = new WebSocket(`${proto}://${location.host}/api/v1/ws`);
+  const used = token();
   S.ws = ws;
-  ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: token() }));
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: used }));
   ws.onmessage = (ev) => onEvent(JSON.parse(ev.data));
   ws.onclose = (ev) => {
     S.ws = null; S.wsOpen = false; scheduleRender();
-    if (ev.code === 4401) { showLogin('Token ungültig oder abgelaufen.'); return; }
+    if (ev.code === 4401) {
+      if (token() !== used) { setTimeout(connectWS, 300); return; }          // this device just changed the token
+      if (S.tokenChanging) { setTimeout(connectWS, 800); return; }
+      showLogin('Token ungültig oder geändert. Bitte neu anmelden.');
+      return;
+    }
     setTimeout(connectWS, 3000 + Math.random() * 2000);
   };
   ws.onerror = () => ws.close();
@@ -608,9 +614,41 @@ async function loadSystem() {
     </ul></div>
     <div class="sec"><h2>Datenpunkte</h2>${catalogHtml()}</div>
     <p class="note"><a class="link" href="/api/docs">API-Dokumentation</a>.
+      <button class="ghost" id="tokbtn" style="margin-left:8px">Token ändern</button>
       <button class="ghost" id="logout" style="margin-left:8px">Abmelden</button></p>`;
+  $('#tokbtn').onclick = openTokenDialog;
   $('#logout').onclick = () => { localStorage.removeItem(TOKEN_KEY); location.reload(); };
 }
+
+function openTokenDialog() {
+  const dlg = $('#tokdlg');
+  $('#tok-new').value = ''; $('#tok-err').hidden = true;
+  $('#tok-edit').hidden = false; $('#tok-done').hidden = true;
+  dlg.showModal();
+}
+$('#tok-cancel').onclick = () => $('#tokdlg').close();
+$('#tok-close').onclick = () => $('#tokdlg').close();
+$('#tok-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('#tok-show').textContent); toast('Token kopiert.'); }
+  catch { const r = document.createRange(); r.selectNodeContents($('#tok-show')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Zum Kopieren lange drücken.'); }
+};
+$('#tok-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const own = $('#tok-new').value.trim();
+  const err = $('#tok-err');
+  err.hidden = true;
+  S.tokenChanging = true;
+  try {
+    const r = await api('/token', { method: 'POST', body: JSON.stringify(own ? { new_token: own } : {}) });
+    const fresh = r.token || own;
+    localStorage.setItem(TOKEN_KEY, fresh);
+    $('#tok-show').textContent = fresh;
+    $('#tok-done').hidden = false; $('#tok-edit').hidden = true;
+    if (!r.token) { $('#tokdlg').close(); toast('Token geändert.'); }
+  } catch (ex) {
+    err.textContent = ex.message; err.hidden = false;
+  } finally { setTimeout(() => { S.tokenChanging = false; }, 3000); }
+});
 
 function catalogHtml() {
   const c = S.catalog;
