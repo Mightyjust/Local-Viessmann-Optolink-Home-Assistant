@@ -81,3 +81,14 @@ Je Programm und Wochentag ein Datenpunkt mit 8 Byte: vier Ein/Aus-Paare, Byte = 
 Schreiben von Zeitprogrammen ist nicht implementiert. Es würde einen eigenen, sorgfältig begrenzten Test brauchen.
 
 Hinweis: Die Anlage hat keine Zirkulationspumpe und kein Zirkulationsprogramm (am Display nicht vorhanden). Die Adressen 0x2200 ff. und 0x6515 werden nicht mehr gelesen.
+
+## Ölverbrauch: Düsendurchsatz
+
+Gerät: Vitoladens 300-W, Typ J3HA, modulierender Öl-Blaubrenner (Montage- und Serviceanleitung, Technische Daten). Die Anleitung nennt zwei Leistungsvarianten:
+
+| | Variante 1 | Variante 2 |
+|---|---|---|
+| Nenn-Wärmeleistung 50/30 °C | 10,3 bis 19,3 kW | 10,3 bis 23,6 kW |
+| Nenn-Wärmebelastung | 10,0 bis 18,7 kW | 10,0 bis 22,9 kW |
+
+Bei etwa 10 kWh je Liter Heizöl ergibt das 1,0 bis 1,9 l/h beziehungsweise 1,0 bis 2,3 l/h. Der Brenner moduliert, ein fester Durchsatz ist nur ein Mittelwert. Die Förderleistung der Ölpumpe (24 l/h) ist nicht der Verbrauch. Vorläufiger Wert in der Konfiguration: 1,5 l/h (Schätzung, etwa 30 Prozent Unsicherheit). Die Variante ist nicht bekannt (kein Typenschild außen sichtbar). Kalibrierung mit zwei Tankständen steht aus, danach `consumption.calibration_factor` setzen.

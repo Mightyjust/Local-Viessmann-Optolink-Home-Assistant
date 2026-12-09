@@ -35,3 +35,4 @@
 - Zirkulation entfernt: Das Display der Anlage hat kein Zirkulationsmenü, es gibt keine Zirkulationspumpe. Zeitprogramm- und Pumpen-Datenpunkte (0x2200 ff., 0x6515) sind aus dem Profil, Dashboard und der HA-Integration verschwunden.
 - Journal: Brennerstarts-Zähler wird mit Differenz protokolliert; kein falscher „an -> aus“-Eintrag mehr beim Dienststart. Lesewerte gegen das Display geprüft (siehe write-test-plan).
 - Journal: Diagnose-Rohwerte (Brennerstufen, aktuelle Betriebsart M2, Party-/Sparzustand, Ferienstatus) werden bei Änderung protokolliert, um ihre Bedeutung aus dem Betrieb abzuleiten.
+- Ölverbrauch: vorläufiger Düsendurchsatz 1,5 l/h (Schätzung aus den Technischen Daten, Kalibrierung mit Tankstand folgt).
