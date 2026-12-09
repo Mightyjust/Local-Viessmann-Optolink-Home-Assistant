@@ -96,11 +96,11 @@ datapoints:
     kind: setting
     status: tested
     source: dplist
-    note: "Gelesener Wert 2. Bedeutung der Codes aus der Regler-Doku/openv, am Display noch nicht bestätigt"
+    note: "Schreibtest 2026-12-09: Code 1 = Nur Warmwasser und Code 2 = Heizen und Warmwasser am Display bestätigt. Code 0 (Abschaltbetrieb), 3 und 4 sind nicht getestet und deshalb nicht schreibbar (max 2)."
     range: [0, 4]
     enum: {0: "Abschaltbetrieb", 1: "Nur Warmwasser", 2: "Heizen und Warmwasser", 3: "Dauernd reduziert", 4: "Dauernd normal"}
     enum_verified: false
-    write: {verified: false, min: 1, max: 4, step: 1}
+    write: {verified: true, min: 1, max: 2, step: 1}
   - {name: current_mode_m2, label: "Aktuelle Betriebsart M2 (Rohwert)", addr: 0x3500, length: 1, type: uint8, group: mode, kind: diagnostic, status: tested_doubtful, expose: diagnostic, source: dplist, note: "Rohwert 2; Bedeutung unbekannt"}
 
   # ------------------------------------------------------------ settings
@@ -129,7 +129,7 @@ datapoints:
     status: tested
     source: dplist
     note: "Gelesener Wert 3"
-    write: {verified: false, min: 3, max: 30, step: 1}
+    write: {verified: true, min: 3, max: 30, step: 1}
   - name: dhw_setpoint
     label: "Warmwasser-Solltemperatur"
     addr: 0x6300
@@ -142,7 +142,7 @@ datapoints:
     status: tested
     source: dplist
     note: "Gelesener Wert 55. Trinkwasserhygiene beachten, nicht dauerhaft unter 50 °C absenken"
-    write: {verified: false, min: 30, max: 60, step: 1}
+    write: {verified: true, min: 30, max: 60, step: 1}
   - name: heating_curve_slope_m2
     label: "Heizkurve Neigung M2"
     addr: 0x37D3
@@ -155,7 +155,7 @@ datapoints:
     status: tested
     source: dplist
     note: "Rohwert 12 = Neigung 1,2"
-    write: {verified: false, min: 0.2, max: 3.5, step: 0.1}
+    write: {verified: true, min: 0.2, max: 3.5, step: 0.1}
   - name: heating_curve_level_m2
     label: "Heizkurve Niveau M2"
     addr: 0x37D4
@@ -168,7 +168,7 @@ datapoints:
     status: tested
     source: dplist
     note: "Gelesener Wert 3"
-    write: {verified: false, min: -13, max: 40, step: 1}
+    write: {verified: true, min: -13, max: 40, step: 1}
   - {name: controller_clock, label: "Reglerzeit", addr: 0x088E, length: 8, type: clock, group: settings, kind: info, status: tested, source: dplist, note: "BCD; stimmte mit der Systemzeit überein"}
 
   # ---------------------------------------------------------------- counters

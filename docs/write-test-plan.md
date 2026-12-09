@@ -49,3 +49,17 @@ Damit ist das Schreibtelegramm (Funktion 0x02) samt Quittung an dieser Anlage be
 Hinweis: Das Display übernimmt einen geschriebenen Wert mit einigen Sekunden Verzögerung. Die Rücklese-Prüfung des Gateways kommt unmittelbar und war trotzdem jedes Mal erfolgreich.
 
 Nicht getestet und weiterhin gesperrt: Betriebsart, reduzierter Raum-Soll, Warmwasser-Soll, Heizkurve.
+
+## Ergebnis zweiter Block (2026-12-09)
+
+Gemeinsam getestet, ohne Sperre dazwischen, jeweils mit Identität, Änderung um einen Schritt und Rückstellung. Alle Schreibzugriffe wurden zurückgelesen und am Display bestätigt.
+
+| Datenpunkt | Original | Test | Ergebnis |
+|---|---|---|---|
+| room_setpoint_reduced_m2 | 3 °C | 4 °C | bestätigt |
+| dhw_setpoint | 55 °C | 56 °C | bestätigt |
+| heating_curve_slope_m2 | 1,2 | 1,3 | bestätigt |
+| heating_curve_level_m2 | 3 K | 4 K | bestätigt |
+| operating_mode_m2 | 2 (Heizen und Warmwasser) | 1 (Nur Warmwasser) | bestätigt, danach zurück auf 2 |
+
+Alle Originalwerte sind wiederhergestellt und am Display geprüft. Alle sechs Datenpunkte stehen im Profil auf `write.verified: true`. Die Betriebsart ist auf die getesteten Codes 1 und 2 begrenzt (`max: 2`); Code 0, 3 und 4 sind nicht getestet. Im Betrieb ist `writes.enabled: false`.

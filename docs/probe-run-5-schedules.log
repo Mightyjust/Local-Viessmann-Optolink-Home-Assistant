@@ -1,0 +1,21 @@
+Trying 300/VS2 init ...
+RESULT: protocol = 300
+[20:36:22] READ 0x00f8 len 2
+  -> 20 c8
+[20:36:22] READ 0x3000 len 8
+  -> ff ff 7b b0 ff ff ff ff
+[20:36:22] READ 0x3008 len 8
+  -> ff ff 7b b0 ff ff ff ff
+[20:36:22] READ 0x3030 len 8
+  -> ff ff 7b b0 ff ff ff ff
+[20:36:23] READ 0x2100 len 8
+  -> 13 40 ff ff ff ff ff ff
+[20:36:23] READ 0x2108 len 8
+  -> 13 40 ff ff ff ff ff ff
+[20:36:23] READ 0x2200 len 8
+  -> 13 40 ff ff ff ff ff ff
+[20:36:24] READ 0x2000 len 8
+  -> 30 b0 ff ff ff ff ff ff
+[20:36:24] READ 0x3100 len 8
+  -> 2b b0 ff ff ff ff ff ff
+SUMMARY: ok=9 failed=0

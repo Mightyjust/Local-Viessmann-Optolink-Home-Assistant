@@ -19,3 +19,5 @@
 - Demo-Betrieb nutzt eigene Zustandsdateien unter `data/demo/`.
 - Erster Schreibtest an der echten Heizung (Raum-Soll normal 22, 23, 22): erfolgreich, zurückgelesen und am Display bestätigt. Datenpunkt im Profil freigegeben, Schreiben im Betrieb weiterhin aus. `writes.test_release` und `scripts/write_test.py` hinzugefügt.
 - Display-Abgleich der Lesewerte dokumentiert.
+- Schreibtest zweiter Block (Raum-Soll reduziert, Warmwasser-Soll, Heizkurve, Betriebsart 2 auf 1 auf 2): erfolgreich und am Display bestätigt; alle sechs Datenpunkte im Profil freigegeben, Betriebsart auf Code 1 und 2 begrenzt.
+- Zeitprogramme per Lesezugriff gefunden (M2 Heizung 0x3000 plus 8 je Tag, Warmwasser 0x2100), Werte stimmen mit dem Display überein.
