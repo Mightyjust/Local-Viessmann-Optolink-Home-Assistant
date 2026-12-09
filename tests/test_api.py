@@ -1,0 +1,207 @@
+import time
+
+import pytest
+from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
+
+from app.core.config import Settings
+from app.main import create_app
+from app.optolink.mock import MockTransport, build_demo_memory
+from app.services.gateway import Gateway
+
+
+def make_settings(tmp_path, profiles_dir, *, writes=False, auth=True):
+    s = Settings.model_validate({
+        "optolink": {"transport": "mock", "response_timeout_s": 0.2, "pause_s": 0.0,
+                     "reconnect_min_s": 0.1, "reconnect_max_s": 0.3, "retries": 1},
+        "device": {"profiles_dir": str(profiles_dir)},
+        "polling": {"intervals": {g: 0.3 for g in ("burner", "pumps", "faults", "temperatures", "mode", "counters", "settings")}},
+        "auth": {"enabled": auth, "token_file": str(tmp_path / "token")},
+        "writes": {"enabled": writes, "min_interval_s": 0, "audit_file": str(tmp_path / "audit.log")},
+        "consumption": {"state_file": str(tmp_path / "cons.json"), "oil_flow_l_per_h": 2.0},
+        "history": {"sample_interval_s": 1},
+    })
+    return s
+
+
+@pytest.fixture
+def app_env(tmp_path, profiles_dir):
+    def build(**kw):
+        memory = build_demo_memory(0.0)
+        tr = MockTransport(memory)
+        gw = Gateway(make_settings(tmp_path, profiles_dir, **kw), transport_factory=lambda: tr)
+        app = create_app(gw.settings, gateway=gw)
+        return app, gw, tr, memory
+    return build
+
+
+def wait_for(fn, timeout=8.0):
+    end = time.time() + timeout
+    while time.time() < end:
+        v = fn()
+        if v:
+            return v
+        time.sleep(0.1)
+    raise AssertionError("condition not met in time")
+
+
+def auth(gw):
+    return {"Authorization": f"Bearer {gw.token}"}
+
+
+def ready(client, gw):
+    wait_for(lambda: gw.heating and client.get("/api/v1/values", headers=auth(gw)).json().get("outside_temp", {}).get("available"))
+
+
+def test_authentication_is_required_except_health(app_env):
+    app, gw, *_ = app_env()
+    with TestClient(app) as c:
+        assert c.get("/api/v1/health").json()["auth_required"] is True
+        assert c.get("/api/v1/values").status_code == 401
+        assert c.get("/api/v1/values", headers={"Authorization": "Bearer wrong"}).status_code == 401
+        ready(c, gw)
+        r = c.get("/api/v1/values", headers=auth(gw))
+        assert r.status_code == 200
+        v = r.json()
+        assert v["outside_temp"]["value"] == 3.5 and v["outside_temp"]["unit"] == "°C"
+        assert v["outside_temp"]["stale"] is False and v["outside_temp"]["valid"] is True
+        assert v["operating_mode_m2"]["value_label"] == "Heizen und Warmwasser"
+
+
+def test_token_is_never_in_logs_or_responses(app_env, caplog):
+    app, gw, *_ = app_env()
+    with TestClient(app) as c:
+        ready(c, gw)
+        for path in ("status", "device", "diagnostics", "capabilities"):
+            assert gw.token not in c.get(f"/api/v1/{path}", headers=auth(gw)).text
+    assert gw.token not in caplog.text
+
+
+def test_device_and_endpoints(app_env):
+    app, gw, *_ = app_env()
+    with TestClient(app) as c:
+        ready(c, gw)
+        h = auth(gw)
+        dev = c.get("/api/v1/device", headers=h).json()
+        assert dev["device_id"] == "20C8" and dev["family"] == "VPlusHO1" and dev["identified"]
+        assert c.get("/api/v1/temperatures", headers=h).json()["boiler_temp"]["value"] == 58.0
+        assert c.get("/api/v1/hot-water", headers=h).json()["setpoint"]["value"] == 55
+        circuit = c.get("/api/v1/heating-circuits", headers=h).json()["m2"]
+        assert circuit["room_setpoint_normal"]["value"] == 22 and circuit["heating_curve_slope"]["value"] == 1.2
+        assert c.get("/api/v1/faults", headers=h).json()["active"] is False
+        cons = c.get("/api/v1/consumption", headers=h).json()
+        assert cons["calculated"] is True and cons["estimate"] is True
+        assert c.get("/api/v1/datapoints", headers=h).json()["by_status"]["tested"] >= 10
+        assert c.get("/api/v1/diagnostics", headers=h).json()["optolink"]["successes"] > 5
+
+
+def test_writes_are_disabled_by_default(app_env):
+    app, gw, tr, _ = app_env()
+    with TestClient(app) as c:
+        ready(c, gw)
+        r = c.patch("/api/v1/heating-circuits/m2", json={"room_setpoint_normal": 21}, headers=auth(gw))
+        assert r.status_code == 403 and r.json()["detail"]["code"] == "write_not_allowed"
+        assert tr.write_log == []
+        assert c.get("/api/v1/capabilities", headers=auth(gw)).json()["writes_enabled"] is False
+
+
+def test_verified_write_is_read_back_and_audited(app_env, tmp_path):
+    app, gw, tr, memory = app_env(writes=True)
+    with TestClient(app) as c:
+        ready(c, gw)
+        r = c.patch("/api/v1/heating-circuits/m2", json={"room_setpoint_normal": 21}, headers=auth(gw))
+        assert r.status_code == 200, r.text
+        res = r.json()["results"][0]
+        assert res["confirmed"] == 21 and res["verified"] is True and res["previous"] == 22
+        assert tr.write_log == [(0x3306, bytes([21]))]
+        assert memory[0x3306] == bytes([21])
+    audit = (tmp_path / "audit.log").read_text()
+    assert "WRITE room_setpoint_normal_m2: 22 -> 21" in audit and "CONFIRMED" in audit
+
+
+def test_invalid_values_and_unreleased_datapoints_are_rejected(app_env):
+    app, gw, tr, _ = app_env(writes=True)
+    with TestClient(app) as c:
+        ready(c, gw)
+        h = auth(gw)
+        assert c.patch("/api/v1/heating-circuits/m2", json={"room_setpoint_normal": 99}, headers=h).status_code == 422
+        assert c.patch("/api/v1/heating-circuits/m2", json={"room_setpoint_normal": 20.5}, headers=h).status_code == 422
+        assert c.patch("/api/v1/heating-circuits/m2", json={"operating_mode": 9}, headers=h).status_code == 422
+        # dhw_setpoint is not verified in the profile -> never written
+        assert c.patch("/api/v1/hot-water", json={"setpoint": 50}, headers=h).status_code == 403
+        assert c.patch("/api/v1/heating-circuits/nope", json={"room_setpoint_normal": 20}, headers=h).status_code == 404
+        assert tr.write_log == []
+
+
+def test_readback_mismatch_is_reported_as_failure(app_env):
+    app, gw, tr, memory = app_env(writes=True)
+    tr._memory_src = lambda: dict(build_demo_memory(0.0))      # device "forgets" writes
+    with TestClient(app) as c:
+        ready(c, gw)
+        r = c.patch("/api/v1/heating-circuits/m2", json={"room_setpoint_normal": 21}, headers=auth(gw))
+        assert r.status_code == 502 and r.json()["detail"]["code"] == "readback_mismatch"
+
+
+def test_write_is_rejected_while_the_link_is_down(app_env):
+    app, gw, tr, _ = app_env(writes=True)
+    with TestClient(app) as c:
+        ready(c, gw)
+        tr.unplug()
+        wait_for(lambda: not gw.client.connected)
+        r = c.patch("/api/v1/heating-circuits/m2", json={"room_setpoint_normal": 21}, headers=auth(gw))
+        assert r.status_code == 403
+        assert tr.write_log == []
+
+
+def test_values_become_invalid_when_the_link_drops_and_recover(app_env):
+    app, gw, tr, _ = app_env()
+    with TestClient(app) as c:
+        ready(c, gw)
+        h = auth(gw)
+        tr.unplug()
+        wait_for(lambda: c.get("/api/v1/health").json()["optolink_connected"] is False)
+        v = c.get("/api/v1/values", headers=h).json()["outside_temp"]
+        assert v["valid"] is False and v["available"] is True        # kept, but flagged
+        tr.replug()
+        wait_for(lambda: c.get("/api/v1/values", headers=h).json()["outside_temp"]["valid"])
+        assert c.get("/api/v1/health").json()["optolink_connected"] is True
+
+
+def test_unknown_device_is_not_polled(app_env, tmp_path):
+    app, gw, tr, memory = app_env()
+    memory[0x00F8] = bytes([0x20, 0x99, 0, 0])
+    with TestClient(app) as c:
+        wait_for(lambda: gw.phase == "unsupported_device")
+        assert c.get("/api/v1/values", headers=auth(gw)).status_code == 503
+        assert c.get("/api/v1/status", headers=auth(gw)).json()["phase"] == "unsupported_device"
+
+
+def test_websocket_auth_snapshot_and_events(app_env):
+    app, gw, tr, memory = app_env()
+    with TestClient(app) as c:
+        ready(c, gw)
+        with c.websocket_connect("/api/v1/ws") as ws:
+            ws.send_json({"type": "auth", "token": gw.token})
+            snap = ws.receive_json()
+            assert snap["type"] == "snapshot" and snap["values"]["outside_temp"]["value"] == 3.5
+            memory[0x5525] = (80).to_bytes(2, "little")             # 8.0 degC
+            for _ in range(40):
+                msg = ws.receive_json()
+                if msg.get("type") == "value_changed" and msg["name"] == "outside_temp":
+                    assert msg["value"] == 8.0
+                    break
+            else:
+                pytest.fail("no value_changed event")
+        with pytest.raises(WebSocketDisconnect):
+            with c.websocket_connect("/api/v1/ws") as ws:
+                ws.send_json({"type": "auth", "token": "wrong"})
+                ws.receive_json()
+
+
+def test_dashboard_is_served(app_env):
+    app, gw, *_ = app_env()
+    with TestClient(app) as c:
+        r = c.get("/")
+        assert r.status_code == 200 and "Heizung" in r.text
+        assert c.get("/app.js").status_code == 200 and c.get("/fonts/archivo-var.woff2").status_code == 200
+        assert "no-cache" in r.headers["cache-control"]

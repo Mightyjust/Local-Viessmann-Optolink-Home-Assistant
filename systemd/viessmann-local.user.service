@@ -1,0 +1,25 @@
+[Unit]
+Description=Viessmann Local Heating Assistant
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+
+WorkingDirectory=/home/raspberry/viessmann-local
+ExecStart=/home/raspberry/viessmann-local/.venv/bin/python -m app.main
+Restart=always
+RestartSec=5
+# Neustartbremse: höchstens 10 Starts in 5 Minuten
+StartLimitIntervalSec=300
+StartLimitBurst=10
+# Sauberes Beenden: gibt die serielle Schnittstelle frei und sendet EOT an die Regelung
+KillSignal=SIGTERM
+TimeoutStopSec=15
+# Härtung (kein Root, kein Zugriff auf fremde Home-Verzeichnisse)
+
+Environment=PYTHONUNBUFFERED=1
+# Logs gehen ins Journal (Rotation/Größenbegrenzung übernimmt journald)
+
+[Install]
+WantedBy=default.target

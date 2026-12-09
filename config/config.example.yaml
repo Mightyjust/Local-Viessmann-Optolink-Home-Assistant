@@ -1,0 +1,57 @@
+# Viessmann Local Heating Assistant - Beispielkonfiguration.
+# Kopieren nach config/config.yaml (wird nicht eingecheckt). Alles ist optional;
+# hier stehen die Standardwerte. Es gehören KEINE Zugangsdaten in diese Datei:
+# der API-Token liegt in data/api_token (Rechte 600, wird beim ersten Start erzeugt).
+
+server:
+  host: 0.0.0.0          # nur im vertrauenswürdigen lokalen Netz betreiben
+  port: 8080
+
+optolink:
+  transport: serial      # serial = echte Heizung, mock = Demo mit simuliertem Gerät
+  port: /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0
+  baudrate: 4800
+  response_timeout_s: 1.5
+  retries: 2             # zusätzliche Versuche, nur für Lesezugriffe
+  pause_s: 0.05          # Pause zwischen zwei Anfragen
+  reconnect_min_s: 2     # Wiederverbindung mit exponentiellem Backoff
+  reconnect_max_s: 60
+
+device:
+  profiles_dir: profiles # Profil wird anhand der gelesenen Geräte-ID gewählt
+
+polling:
+  enabled: true
+  # Abfrageintervalle je Gruppe in Sekunden (überschreibt die Standardwerte im Profil)
+  intervals: {}
+  #  burner: 10
+  #  pumps: 10
+  #  temperatures: 20
+  stale_factor: 3        # Wert gilt als veraltet nach stale_factor x Intervall
+  stale_min_s: 15
+
+auth:
+  enabled: true
+  token_file: data/api_token
+
+writes:
+  enabled: false         # Schreibzugriffe sind standardmäßig AUS (zusätzlich muss je Datenpunkt
+                         # im Profil write.verified: true stehen)
+  min_interval_s: 2
+  audit_file: data/audit.log
+
+consumption:
+  enabled: true
+  oil_flow_l_per_h: null # Öldurchsatz der Düse in l/h. Ohne Wert werden keine Liter berechnet.
+  heating_value_kwh_per_l: 10.0
+  calibration_factor: 1.0
+  state_file: data/consumption.json
+  persist_interval_s: 60
+
+history:
+  enabled: true          # Verlauf nur im Arbeitsspeicher (Diagramme), Langzeitdaten: Home Assistant
+  sample_interval_s: 60
+  retention_h: 24
+
+logging:
+  level: INFO
