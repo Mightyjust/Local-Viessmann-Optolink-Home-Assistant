@@ -7,7 +7,7 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-DpType = Literal["uint8", "int8", "uint16", "int16", "uint32", "int32", "bool", "hex", "clock", "schedule", "raw"]
+DpType = Literal["uint8", "int8", "uint16", "int16", "uint32", "int32", "bool", "hex", "clock", "schedule", "date", "raw"]
 Status = Literal["documented", "tested", "tested_doubtful", "untested", "unsupported", "unknown"]
 
 INT_TYPES = {
@@ -58,7 +58,7 @@ class Datapoint(BaseModel):
             raise ValueError(f"{self.name}: type {self.type} needs length {INT_TYPES[self.type][0]}")
         if self.type == "bool" and self.length != 1:
             raise ValueError(f"{self.name}: bool needs length 1")
-        if self.type in ("clock", "schedule") and self.length != 8:
+        if self.type in ("clock", "schedule", "date") and self.length != 8:
             raise ValueError(f"{self.name}: {self.type} needs length 8")
         return self
 
@@ -78,6 +78,7 @@ class Profile(BaseModel):
     groups: dict[str, float]
     circuits: dict[str, dict[str, str]] = {}
     hot_water: dict[str, str] = {}
+    holidays: dict[str, dict[str, str]] = {}   # circuit -> {start, end, status} datapoint names
     schedules: dict[str, list[str]] = {}      # name -> 7 datapoint names, Monday first
     datapoints: list[Datapoint]
 
@@ -94,6 +95,9 @@ class Profile(BaseModel):
         for role, dp in self.hot_water.items():
             if dp not in known:
                 raise ValueError(f"hot_water.{role} references unknown datapoint {dp}")
+        for cid, h in self.holidays.items():
+            if any(h.get(k) not in known for k in ("start", "end")):
+                raise ValueError(f"holiday {cid} needs known start and end datapoints")
         for sid, days in self.schedules.items():
             if len(days) != 7 or any(d not in known for d in days):
                 raise ValueError(f"schedule {sid} needs 7 known datapoints")

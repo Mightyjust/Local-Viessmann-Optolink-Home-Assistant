@@ -19,7 +19,7 @@ def make_settings(tmp_path, profiles_dir, *, writes=False, auth=True):
         "auth": {"enabled": auth, "token_file": str(tmp_path / "token")},
         "writes": {"enabled": writes, "min_interval_s": 0, "audit_file": str(tmp_path / "audit.log")},
         "consumption": {"state_file": str(tmp_path / "cons.json"), "oil_flow_l_per_h": 2.0},
-        "history": {"sample_interval_s": 1},
+        "history": {"sample_interval_s": 1, "journal_file": str(tmp_path / "journal.log")},
     })
     return s
 
@@ -315,3 +315,54 @@ def test_schedule_write_is_gated_validated_and_read_back(app_env):
         assert days["mi"]["slots"] == slot["slots"] and days["di"]["slots"] == [{"on": "02:30", "off": "08:00"}]
         assert c.put("/api/v1/schedules/nope/mi", json=slot, headers=h).status_code == 404
         assert c.put("/api/v1/schedules/hot_water/xx", json=slot, headers=h).status_code == 422
+
+
+def test_party_and_holiday_are_written_in_a_safe_order(app_env):
+    from datetime import date, timedelta
+    app, gw, tr, memory = app_env(writes=True)
+    a, b = date.today() + timedelta(days=10), date.today() + timedelta(days=12)
+    with TestClient(app) as c:
+        h = auth(gw)
+        wait_for(lambda: c.get("/api/v1/holiday", headers=h).json().get("m2", {}).get("known"))
+        assert c.get("/api/v1/holiday", headers=h).json()["m2"]["set"] is False
+        r = c.patch("/api/v1/heating-circuits/m2", json={"party": 1}, headers=h)
+        assert r.status_code == 200 and r.json()["results"][0]["confirmed"] == 1
+        assert c.patch("/api/v1/heating-circuits/m2", json={"party": 2}, headers=h).status_code == 422
+        assert c.patch("/api/v1/heating-circuits/m2", json={"economy": 1}, headers=h).status_code == 403   # not released
+        # validation
+        assert c.put("/api/v1/holiday/m2", json={"start": str(date.today() - timedelta(days=1)), "end": str(b)}, headers=h).status_code == 422
+        assert c.put("/api/v1/holiday/m2", json={"start": str(b), "end": str(a)}, headers=h).status_code == 422
+        assert c.put("/api/v1/holiday/m2", json={"start": "20.12.2026", "end": str(b)}, headers=h).status_code == 422
+        assert c.put("/api/v1/holiday/m2", json={"start": str(a)}, headers=h).status_code == 422
+        assert c.put("/api/v1/holiday/m2", json={"clear": True, "start": str(a)}, headers=h).status_code == 422
+        # set, then clear
+        r = c.put("/api/v1/holiday/m2", json={"start": str(a), "end": str(b)}, headers=h)
+        assert r.status_code == 200, r.text
+        assert [x["name"] for x in r.json()["results"]] == ["holiday_start_m2", "holiday_end_m2"]
+        got = c.get("/api/v1/holiday", headers=h).json()["m2"]
+        assert got["set"] and got["start"] == str(a) and got["end"] == str(b)
+        r = c.put("/api/v1/holiday/m2", json={"clear": True}, headers=h)
+        assert r.status_code == 200 and [x["name"] for x in r.json()["results"]] == ["holiday_end_m2", "holiday_start_m2"]
+        assert c.get("/api/v1/holiday", headers=h).json()["m2"]["set"] is False
+
+
+def test_state_changes_are_journaled(app_env):
+    import logging
+    app, gw, *_ = app_env()
+    lines = []
+    handler = logging.Handler()
+    handler.emit = lambda r: lines.append(r.getMessage())
+    with TestClient(app) as c:
+        wait_for(lambda: c.get("/api/v1/health").json().get("optolink_connected"))
+        logging.getLogger("journal").addHandler(handler)
+        try:
+            wait_for(lambda: gw.heating.cache.entry("heating_pump_m2").ok)
+            dp = gw.heating.profile.by_name()["heating_pump_m2"]
+            current = gw.heating.cache.entry("heating_pump_m2").value
+            gw.heating.on_reading(dp, not current, bytes([int(not current)]))
+            assert any(l.startswith("heating_pump_m2: ") and f"-> {not current}" in l for l in lines), lines
+            mode = gw.heating.profile.by_name()["operating_mode_m2"]
+            gw.heating.on_reading(mode, 1, b"\x01")
+            assert any("operating_mode_m2" in l and "Nur Warmwasser" in l for l in lines), lines
+        finally:
+            logging.getLogger("journal").removeHandler(handler)

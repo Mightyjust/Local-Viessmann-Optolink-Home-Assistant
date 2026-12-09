@@ -1,7 +1,7 @@
 """Raw bytes <-> engineering values, driven by the datapoint definition."""
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from ..devices.profile import INT_TYPES, Datapoint
@@ -51,6 +51,11 @@ def decode(dp: Datapoint, raw: bytes) -> Any:
         return raw.hex().upper()
     if dp.type == "schedule":
         return decode_schedule(raw)
+    if dp.type == "date":
+        try:
+            return date(_bcd(raw[0]) * 100 + _bcd(raw[1]), _bcd(raw[2]), _bcd(raw[3])).isoformat()
+        except ValueError as exc:
+            raise ProtocolError(f"{dp.name}: invalid date {raw.hex()}") from exc
     if dp.type == "clock":
         # BCD: century, year, month, day, weekday, hour, minute, second
         year = _bcd(raw[0]) * 100 + _bcd(raw[1])
@@ -100,12 +105,34 @@ def encode_schedule(slots: Any) -> bytes:
     return bytes(out)
 
 
+HOLIDAY_UNSET = "1970-01-01"
+
+
+def _to_bcd(n: int) -> int:
+    return (n // 10) << 4 | n % 10
+
+
+def encode_date(value: Any) -> bytes:
+    """'YYYY-MM-DD' -> century, year, month, day, weekday (Mon=1), 00 00 00. 1970-01-01 clears the date."""
+    if not isinstance(value, str):
+        raise ValidationError("a date must look like YYYY-MM-DD")
+    try:
+        d = date.fromisoformat(value)
+    except ValueError as exc:
+        raise ValidationError(f"{value!r} is not a valid date (YYYY-MM-DD)") from exc
+    if value != HOLIDAY_UNSET and not (2000 <= d.year <= 2099):
+        raise ValidationError("year must be between 2000 and 2099")
+    return bytes([_to_bcd(d.year // 100), _to_bcd(d.year % 100), _to_bcd(d.month), _to_bcd(d.day), d.isoweekday(), 0, 0, 0])
+
+
 def encode(dp: Datapoint, value: Any) -> bytes:
     """Encode a value for writing. Validates against the datapoint's write limits."""
     if dp.write is None:
         raise ValidationError(f"{dp.name} has no write definition")
     if dp.type == "schedule":
         return encode_schedule(value)
+    if dp.type == "date":
+        return encode_date(value)
     if dp.type not in INT_TYPES:
         raise ValidationError(f"{dp.name}: type {dp.type} cannot be written")
     if isinstance(value, bool) or not isinstance(value, (int, float)):

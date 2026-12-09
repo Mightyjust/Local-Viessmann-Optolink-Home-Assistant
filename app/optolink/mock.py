@@ -181,6 +181,8 @@ def build_demo_memory(t: float = 0.0, runtime_s: int = 20_000_000, starts: int =
         **{0x3000 + 8 * d: bytes.fromhex("ffff7bb0ffffffff") for d in range(7)},   # heating M2: 15:30-22:00
         **{0x2100 + 8 * d: bytes.fromhex("1340ffffffffffff") for d in range(7)},   # hot water: 02:30-08:00
         **{0x2200 + 8 * d: bytes.fromhex("1340ffffffffffff") for d in range(7)},   # circulation
+        0x3302: bytes([0]), 0x3303: bytes([0]), 0x3330: bytes([0]), 0x3331: bytes([0]), 0x3535: bytes([2]),
+        0x3309: bytes.fromhex("1970010104000000"), 0x3311: bytes.fromhex("1970010104000000"),
         0x3323: bytes([2]),
         0x3500: bytes([2]),
         0x3306: bytes([22]),

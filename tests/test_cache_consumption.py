@@ -38,7 +38,7 @@ def test_enum_label_and_verification_flag(profile):
     cache = ValueCache(profile)
     cache.update("operating_mode_m2", 2, b"\x02")
     v = cache.view("operating_mode_m2")
-    assert v["value_label"] == "Heizen und Warmwasser" and v["label_verified"] is False
+    assert v["value_label"] == "Heizen und Warmwasser" and v["label_verified"] is True   # confirmed at the display
 
 
 def test_history_keeps_changes_and_limits_size():

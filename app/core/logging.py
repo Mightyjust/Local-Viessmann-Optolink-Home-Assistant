@@ -22,7 +22,18 @@ def setup_logging(level: str = "INFO") -> None:
 
 def audit_logger(path: Path) -> logging.Logger:
     """Small rotating file (max ~1 MB total) for write audit records; also goes to the root log."""
-    logger = logging.getLogger("audit")
+    return _rotating_logger("audit", path)
+
+
+def journal_logger(path: Path) -> logging.Logger:
+    """State-change journal (pumps, burner, modes): one short line per change, tiny rotating file."""
+    logger = _rotating_logger("journal", path)
+    logger.propagate = False
+    return logger
+
+
+def _rotating_logger(name: str, path: Path) -> logging.Logger:
+    logger = logging.getLogger(name)
     path = Path(path)
     for h in list(logger.handlers):
         if isinstance(h, logging.handlers.RotatingFileHandler):
@@ -36,5 +47,5 @@ def audit_logger(path: Path) -> logging.Logger:
         fh.setFormatter(logging.Formatter("%(asctime)s %(message)s", "%Y-%m-%dT%H:%M:%S"))
         logger.addHandler(fh)
     except OSError:
-        logger.warning("audit file %s not writable, using main log only", path)
+        logger.warning("log file %s not writable, using main log only", path)
     return logger

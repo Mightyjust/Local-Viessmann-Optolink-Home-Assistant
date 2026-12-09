@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 
 from ..core.config import Settings
-from ..core.logging import audit_logger
+from ..core.logging import audit_logger, journal_logger
 from ..core.security import load_or_create_token
 from ..devices.profile import Profile, find_profile
 from ..optolink.client import PRIO_HIGH, ClientConfig, OptolinkClient
@@ -166,6 +166,7 @@ class Gateway:
             writes_enabled=s.writes.enabled,
             write_min_interval_s=s.writes.min_interval_s,
             audit=audit_logger(s.path(s.writes.audit_file)),
+            journal=journal_logger(s.path(s.history.journal_file)) if s.history.enabled else None,
         )
         self.polling = PollingService(
             self.client,

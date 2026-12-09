@@ -1,0 +1,18 @@
+base {'operating_mode_m2': 2, 'current_mode_m2': None, 'heating_pump_m2': True, 'dhw_charge_pump': False, 'circulation_pump': False, 'internal_pump': True, 'flow_temp_m2': 46.0, 'boiler_setpoint': 62.3, 'boiler_temp': 47.5, 'dhw_temp': 42.4, 'party_state_m2': None, 'economy_state_m2': None}
+--- Code 4
+written 2 -> 4
+ 15s {'operating_mode_m2': 4, 'current_mode_m2': None, 'heating_pump_m2': False, 'dhw_charge_pump': True, 'circulation_pump': True, 'internal_pump': True, 'flow_temp_m2': 46.0, 'boiler_setpoint': 53.0, 'boiler_temp': 47.5, 'dhw_temp': 42.5, 'party_state_m2': None, 'economy_state_m2': None}
+ 30s {'operating_mode_m2': 4, 'current_mode_m2': None, 'heating_pump_m2': False, 'dhw_charge_pump': True, 'circulation_pump': True, 'internal_pump': True, 'flow_temp_m2': 46.0, 'boiler_setpoint': 53.0, 'boiler_temp': 44.6, 'dhw_temp': 42.4, 'party_state_m2': None, 'economy_state_m2': None}
+ 45s {'operating_mode_m2': 4, 'current_mode_m2': None, 'heating_pump_m2': False, 'dhw_charge_pump': True, 'circulation_pump': True, 'internal_pump': True, 'flow_temp_m2': 45.5, 'boiler_setpoint': 53.0, 'boiler_temp': 42.5, 'dhw_temp': 42.4, 'party_state_m2': None, 'economy_state_m2': None}
+ 60s {'operating_mode_m2': 4, 'current_mode_m2': None, 'heating_pump_m2': False, 'dhw_charge_pump': True, 'circulation_pump': True, 'internal_pump': True, 'flow_temp_m2': 45.5, 'boiler_setpoint': 53.0, 'boiler_temp': 42.5, 'dhw_temp': 42.4, 'party_state_m2': None, 'economy_state_m2': None}
+ 75s {'operating_mode_m2': 4, 'current_mode_m2': None, 'heating_pump_m2': False, 'dhw_charge_pump': True, 'circulation_pump': True, 'internal_pump': True, 'flow_temp_m2': 45.5, 'boiler_setpoint': 53.0, 'boiler_temp': 47.5, 'dhw_temp': 42.3, 'party_state_m2': None, 'economy_state_m2': None}
+restore 2
+--- Code 3
+written 2 -> 3
+ 15s {'operating_mode_m2': 3, 'current_mode_m2': None, 'heating_pump_m2': False, 'dhw_charge_pump': True, 'circulation_pump': False, 'internal_pump': True, 'flow_temp_m2': 45.5, 'boiler_setpoint': 19.7, 'boiler_temp': 50.5, 'dhw_temp': 42.4, 'party_state_m2': None, 'economy_state_m2': None}
+ 30s {'operating_mode_m2': 3, 'current_mode_m2': None, 'heating_pump_m2': False, 'dhw_charge_pump': True, 'circulation_pump': False, 'internal_pump': True, 'flow_temp_m2': 45.5, 'boiler_setpoint': 19.7, 'boiler_temp': 48.3, 'dhw_temp': 42.4, 'party_state_m2': None, 'economy_state_m2': None}
+ 45s {'operating_mode_m2': 3, 'current_mode_m2': None, 'heating_pump_m2': False, 'dhw_charge_pump': True, 'circulation_pump': False, 'internal_pump': True, 'flow_temp_m2': 45.5, 'boiler_setpoint': 19.7, 'boiler_temp': 48.3, 'dhw_temp': 42.4, 'party_state_m2': None, 'economy_state_m2': None}
+ 60s {'operating_mode_m2': 3, 'current_mode_m2': None, 'heating_pump_m2': False, 'dhw_charge_pump': True, 'circulation_pump': False, 'internal_pump': True, 'flow_temp_m2': 45.0, 'boiler_setpoint': 19.7, 'boiler_temp': 47.5, 'dhw_temp': 42.4, 'party_state_m2': None, 'economy_state_m2': None}
+ 75s {'operating_mode_m2': 3, 'current_mode_m2': None, 'heating_pump_m2': False, 'dhw_charge_pump': True, 'circulation_pump': False, 'internal_pump': True, 'flow_temp_m2': 45.0, 'boiler_setpoint': 19.7, 'boiler_temp': 46.6, 'dhw_temp': 42.4, 'party_state_m2': None, 'economy_state_m2': None}
+restore 2
+end {'operating_mode_m2': 2, 'current_mode_m2': None, 'heating_pump_m2': True, 'dhw_charge_pump': False, 'circulation_pump': False, 'internal_pump': True, 'flow_temp_m2': 45.0, 'boiler_setpoint': 62.3, 'boiler_temp': 46.0, 'dhw_temp': 42.4, 'party_state_m2': None, 'economy_state_m2': None}

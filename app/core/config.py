@@ -68,6 +68,7 @@ class ConsumptionCfg(_Section):
 
 class HistoryCfg(_Section):
     enabled: bool = True
+    journal_file: str = "data/state-changes.log"   # when pumps, burner, modes and settings changed
     sample_interval_s: float = 60.0
     retention_h: float = 24.0
 
@@ -111,4 +112,5 @@ def load_settings(path: str | os.PathLike | None = None) -> Settings:
             settings.consumption.state_file = "data/demo/consumption.json"
         if settings.writes.audit_file == "data/audit.log":
             settings.writes.audit_file = "data/demo/audit.log"
+            settings.history.journal_file = "data/demo/state-changes.log"
     return settings

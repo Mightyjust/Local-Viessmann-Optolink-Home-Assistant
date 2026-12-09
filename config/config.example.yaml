@@ -54,6 +54,7 @@ history:
   enabled: true          # Verlauf nur im Arbeitsspeicher (Diagramme), Langzeitdaten: Home Assistant
   sample_interval_s: 60
   retention_h: 24
+  journal_file: data/state-changes.log   # Protokoll: wann welche Pumpe, Brenner, Betriebsart oder Einstellung wechselte
 
 logging:
   level: INFO

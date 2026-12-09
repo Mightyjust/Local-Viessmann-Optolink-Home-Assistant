@@ -116,3 +116,17 @@ def test_schedule_encoding_roundtrip_and_validation():
     for b in bad:
         with pytest.raises(ValidationError):
             encode_schedule(b)
+
+
+def test_date_roundtrip_matches_controller_format():
+    from app.devices.profile import Datapoint
+    from app.optolink.decoder import HOLIDAY_UNSET, decode, encode
+    from app.optolink.exceptions import ValidationError
+    dp = Datapoint(name="h", label="h", addr=0x3309, length=8, type="date", group="g", write={"verified": True})
+    assert decode(dp, bytes.fromhex("1970010104000000")) == "1970-01-01"
+    assert encode(dp, HOLIDAY_UNSET).hex() == "1970010104000000"
+    raw = encode(dp, "2026-12-20")
+    assert raw.hex() == "2026122007000000" and decode(dp, raw) == "2026-12-20"
+    for bad in ("2026-13-01", "20.12.2026", "1999-01-01", 5, None):
+        with pytest.raises(ValidationError):
+            encode(dp, bad)

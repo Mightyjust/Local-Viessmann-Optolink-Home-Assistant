@@ -20,7 +20,7 @@ from ..services.gateway import Gateway
 from ..services.heating_service import HeatingService, WriteFailed
 from .dependencies import get_gateway, get_heating, require_auth
 from ..core.security import generate_token, validate_token, write_token
-from .schemas import CircuitPatch, HealthOut, HotWaterPatch, SchedulePatch, TokenChange, ValueOut, WriteResponse
+from .schemas import CircuitPatch, HealthOut, HolidayPatch, HotWaterPatch, SchedulePatch, TokenChange, ValueOut, WriteResponse
 
 import logging
 
@@ -115,6 +115,42 @@ async def consumption(h: HeatingService = Depends(get_heating)) -> dict:
 @router.get("/schedules", tags=["values"], summary="Time programs (read only)")
 async def schedules(h: HeatingService = Depends(get_heating)) -> dict:
     return h.schedules()
+
+
+@router.get("/holiday", tags=["values"], summary="Holiday program (dates)")
+async def holiday(h: HeatingService = Depends(get_heating)) -> dict:
+    return h.holidays()
+
+
+@router.put("/holiday/{circuit_id}", tags=["control"], response_model=WriteResponse,
+            summary="Set or clear the holiday program (disabled unless writes are enabled and verified)")
+async def put_holiday(circuit_id: str, body: HolidayPatch, h: HeatingService = Depends(get_heating)) -> WriteResponse:
+    from datetime import date, timedelta
+
+    m = h.profile.holidays.get(circuit_id)
+    if m is None:
+        raise HTTPException(404, f"no holiday program for circuit {circuit_id}")
+    if body.clear:
+        if body.start or body.end:
+            raise HTTPException(422, "clear cannot be combined with start or end")
+        # end first: while end < start the program stays inactive at every intermediate step
+        targets = [(m["end"], decoder.HOLIDAY_UNSET), (m["start"], decoder.HOLIDAY_UNSET)]
+    else:
+        if not body.start or not body.end:
+            raise HTTPException(422, "start and end are required (or clear)")
+        try:
+            a, b = date.fromisoformat(body.start), date.fromisoformat(body.end)
+        except ValueError as exc:
+            raise HTTPException(422, {"code": "invalid_value", "message": "dates must look like YYYY-MM-DD"}) from exc
+        if a < date.today():
+            raise HTTPException(422, {"code": "invalid_value", "message": "the first day must not be in the past"})
+        if b < a:
+            raise HTTPException(422, {"code": "invalid_value", "message": "the return day must not be before the first day"})
+        if (b - a) > timedelta(days=366):
+            raise HTTPException(422, {"code": "invalid_value", "message": "a holiday program may last at most 366 days"})
+        # start first: while end is still 'unset' (before start) the program stays inactive
+        targets = [(m["start"], body.start), (m["end"], body.end)]
+    return await _apply(h, targets, f"api:holiday:{circuit_id}")
 
 
 _DAYS = ("mo", "di", "mi", "do", "fr", "sa", "so")

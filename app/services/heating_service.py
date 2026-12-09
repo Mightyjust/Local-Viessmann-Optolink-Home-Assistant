@@ -35,12 +35,14 @@ class HeatingService:
         writes_enabled: bool,
         write_min_interval_s: float,
         audit: logging.Logger,
+        journal: logging.Logger | None = None,
     ):
         self.profile, self.client, self.cache = profile, client, cache
         self.history, self.consumption, self.hub = history, consumption, hub
         self.writes_enabled = writes_enabled
         self._write_min_interval = write_min_interval_s
         self._audit = audit
+        self._journal = journal
         self._write_lock = asyncio.Lock()
         self._last_write = 0.0
         # derived burner state (from the runtime counter)
@@ -62,6 +64,13 @@ class HeatingService:
                 self.hub.publish({"type": "operating_mode_changed", "name": dp.name, "value": value})
             elif had_value and dp.kind == "setting" and dp.unit in ("°C", "K"):
                 self.hub.publish({"type": "setpoint_changed", "name": dp.name, "value": value, "previous": previous})
+        if changed and had_value and self._journal and dp.name != "controller_clock" and (
+            (dp.kind == "status" and dp.type == "bool") or dp.kind == "setting" or dp.name == "fault_collective"
+        ):
+            label = value
+            if dp.enum and isinstance(value, (int, float)) and int(value) in dp.enum:
+                label = f"{value} ({dp.enum[int(value)]})"
+            self._journal.info("%s: %s -> %s", dp.name, previous, label)
         if self.history and dp.expose == "value" and dp.kind == "temperature":
             self.history.record(dp.name, value)
         if dp.name == "burner_runtime_s":
@@ -99,11 +108,15 @@ class HeatingService:
             if active:
                 self.burner_since = now
                 self.hub.publish({"type": "burner_started"})
+                if self._journal:
+                    self._journal.info("burner: aus -> an")
             else:
                 if self.burner_since is not None and was:
                     self.last_cycle_s = round(now - self.burner_since)
                 self.burner_since = None
                 self.hub.publish({"type": "burner_stopped", "last_cycle_s": self.last_cycle_s})
+                if self._journal:
+                    self._journal.info("burner: an -> aus (Laufzeit %s s)", self.last_cycle_s)
             if self.history:
                 self.history.record("burner_active", active, now=time.time())
 
@@ -196,6 +209,27 @@ class HeatingService:
             }
         return out
 
+    def holidays(self) -> dict:
+        """Holiday program per circuit. A date of 1970-01-01 means 'not set'."""
+        from ..optolink.decoder import HOLIDAY_UNSET
+        out = {}
+        for cid, m in self.profile.holidays.items():
+            a, b = self.cache.view(m["start"]), self.cache.view(m["end"])
+            known = a["available"] and b["available"]
+            start = a["value"] if a["available"] else None
+            end = b["value"] if b["available"] else None
+            out[cid] = {
+                "label": self.profile.circuits.get(cid, {}).get("label", cid),
+                "start": None if start in (None, HOLIDAY_UNSET) else start,
+                "end": None if end in (None, HOLIDAY_UNSET) else end,
+                "set": bool(known and (start != HOLIDAY_UNSET or end != HOLIDAY_UNSET)),
+                "known": known,
+                "valid": bool(a["valid"] and b["valid"]),
+                "stale": bool(a["stale"] or b["stale"]),
+                "status_raw": self.cache.view(m["status"])["value"] if m.get("status") else None,
+            }
+        return out
+
     def faults(self) -> dict:
         v = self._v("fault_collective")
         return {
@@ -209,7 +243,7 @@ class HeatingService:
     def capabilities(self) -> dict:
         writable = []
         for d in self.profile.active():
-            if d.write and d.type != "schedule":
+            if d.write and d.type not in ("schedule", "date"):
                 writable.append(
                     {
                         "name": d.name,

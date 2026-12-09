@@ -7,7 +7,7 @@ const TOKEN_KEY = 'vlh.token';
 
 const S = {
   values: {}, burner: null, faults: null, status: null, caps: null, circuits: null, hot: null,
-  usage: null, catalog: null, diag: null, hist: null, sched: null,
+  usage: null, catalog: null, diag: null, hist: null, sched: null, holiday: null,
   conn: { connected: true }, phase: 'starting',
   ws: null, wsOpen: false, apiDown: false, lastOk: 0,
   view: 'plant', range: 6, pending: {},
@@ -104,10 +104,11 @@ $('#login-form').addEventListener('submit', async (e) => {
 /* ------------------------------------------------------------ data refresh */
 async function refreshCore() {
   try {
-    const [values, burner, faults, status, sched] = await Promise.all([
-      api('/values'), api('/burner'), api('/faults'), api('/status'), api('/schedules').catch(() => null),
+    const [values, burner, faults, status, sched, hol] = await Promise.all([
+      api('/values'), api('/burner'), api('/faults'), api('/status'), api('/schedules').catch(() => null), api('/holiday').catch(() => null),
     ]);
     if (sched) S.sched = sched;
+    if (hol) S.holiday = hol;
     S.values = values; S.burner = burner; S.faults = faults; S.status = status;
     S.conn = status.connection; S.phase = status.phase;
     S.apiDown = false; S.lastOk = Date.now();
@@ -317,6 +318,14 @@ function schedRow(sc) {
   return `<li${stale ? ' class="stale"' : ''}><span class="k">${esc(sc.label)}${q}${sub}</span><span class="v" style="white-space:normal">${text}</span></li>`;
 }
 
+const dateDe = (iso) => (iso ? iso.split('-').reverse().join('.') : '–');
+function holidayRows() {
+  return Object.values(S.holiday || {}).map((h) => {
+    const text = !h.known ? '–' : h.set ? `${dateDe(h.start)} bis ${dateDe(h.end)}` : 'nicht gesetzt';
+    return `<li${h.stale || !h.valid ? ' class="stale"' : ''}><span class="k">Ferienprogramm ${esc(h.label)}</span><span class="v">${text}</span></li>`;
+  }).join('');
+}
+
 function factsHtml() {
   if (!Object.keys(S.values).length) return '<p class="note">Noch keine Messwerte.</p>';
   const rt = V('burner_runtime_s');
@@ -352,7 +361,7 @@ function factsHtml() {
       row('Heizkurve Niveau', V('heating_curve_level_m2'), val('heating_curve_level_m2', 0, 'K')),
       row('Reglerzeit', clock, clockTxt),
     ]),
-    S.sched ? `<h2>Zeitprogramme <span class="tag">nur lesen</span></h2><ul class="rows">${Object.values(S.sched).map(schedRow).join('')}</ul>` : '',
+    S.sched ? `<h2>Zeitprogramme <span class="tag">nur lesen</span></h2><ul class="rows">${Object.values(S.sched).map(schedRow).join('')}${holidayRows()}</ul>` : '',
   ].join('');
 }
 
@@ -522,8 +531,43 @@ function renderControl() {
   };
   box.innerHTML = head
     + group('Heizkreis M2', (n) => n.endsWith('_m2'))
-    + group('Warmwasser', (n) => n.startsWith('dhw'));
+    + group('Warmwasser', (n) => n.startsWith('dhw'))
+    + holidayCtl(caps);
 }
+
+function holidayCtl(caps) {
+  const h = Object.entries(S.holiday || {})[0];
+  if (!h) return '';
+  const [cid, x] = h;
+  const open = caps.writes_enabled && x.known;
+  const dis = open ? '' : ' disabled';
+  const today = new Date().toISOString().slice(0, 10);
+  const cur = x.set ? `${dateDe(x.start)} bis ${dateDe(x.end)}` : 'nicht gesetzt';
+  return `<div class="sec"><h2>Ferienprogramm</h2><div class="ctl" data-holiday="${esc(cid)}">
+    <div class="head"><span class="name">Abreise und Rückreise</span><span class="now">Regler: ${cur}</span></div>
+    <div class="dates"><label>Abreisetag<input type="date" data-hstart min="${today}" value="${x.start || ''}"${dis}></label>
+    <label>Rückreisetag<input type="date" data-hend min="${today}" value="${x.end || ''}"${dis}></label></div>
+    <div class="stepper"><button class="primary" data-hset${dis}>Setzen</button><button data-hclear${dis}>Löschen</button></div>
+    <p class="why">Der Regler hält die Anlage in dieser Zeit im Ferienbetrieb. Es wird erst nach Bestätigung gesendet und danach zurückgelesen.</p></div></div>`;
+}
+
+$('#control').addEventListener('click', async (e) => {
+  const c = e.target.closest('[data-holiday]');
+  if (!c) return;
+  const set = e.target.closest('[data-hset]'), clr = e.target.closest('[data-hclear]');
+  if (!set && !clr) return;
+  const cid = c.dataset.holiday;
+  const start = $('[data-hstart]', c).value, end = $('[data-hend]', c).value;
+  if (set && (!start || !end)) { toast('Bitte Abreisetag und Rückreisetag wählen.'); return; }
+  const msg = set ? `Ferienprogramm von ${dateDe(start)} bis ${dateDe(end)} setzen?` : 'Ferienprogramm löschen?';
+  if (!(await confirmDialog('Ferienprogramm ändern?', msg))) return;
+  try {
+    await api(`/holiday/${cid}`, { method: 'PUT', body: JSON.stringify(set ? { start, end } : { clear: true }) });
+    toast(set ? 'Ferienprogramm gesetzt, vom Regler bestätigt.' : 'Ferienprogramm gelöscht.');
+    await refreshCore();
+    renderControl();
+  } catch (err) { toast(err.message || 'Fehler beim Setzen'); }
+});
 
 function ctlHtml(w) {
   const open = w.writable_now;
@@ -554,6 +598,7 @@ function updateControlNow() {
     el.textContent = `Regler: ${label}`;
   }
   for (const c of $$('#control .ctl')) {
+    if (!c.dataset.dp) continue;   // holiday form has its own handler
     const n = c.dataset.dp, v = V(n);
     if (c.querySelector('[data-mode]')) {
       $$('[data-mode]', c).forEach((b) => b.setAttribute('aria-pressed', String(v?.available && Number(b.dataset.mode) === v.value)));

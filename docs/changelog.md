@@ -25,3 +25,7 @@
 - Zeitprogramme schreiben: `PUT /api/v1/schedules/{programm}/{tag}` mit Prüfung (max. 4 Fenster, aufsteigend, 10-Minuten-Raster) und Rücklesen. Warmwasser am Display getestet (Mittwoch, Sonntag mit zwei Fenstern) und freigegeben; Heizung M2 noch gesperrt. 58 Tests.
 - Zeitprogramme Heizung M2 am Display getestet (Mittwoch, Sonntag mit zwei Fenstern) und freigegeben. Schreibzugriff im Betrieb eingeschaltet.
 - Heizungsprogramm M2: alle sieben Tage lückenlos im ersten Fenster (15:30–22:00), per Gateway geschrieben und zurückgelesen.
+- Betriebsart-Codes 0, 1, 2 am Display bestätigt und freigegeben; 3 und 4 sind „Externes Programm“ (Heizkreis steht still) und gesperrt.
+- Party, Sparbetrieb und Party-Temperatur (`0x3308`) umgesetzt, am Display getestet und freigegeben. Dashboard: Steuern zeigt Party und Sparbetrieb.
+- Ferienprogramm: Lesen, Dashboard-Formular und API `PUT /api/v1/holiday/{kreis}` (noch nicht am Gerät getestet).
+- Protokoll der Zustandswechsel `data/state-changes.log`.

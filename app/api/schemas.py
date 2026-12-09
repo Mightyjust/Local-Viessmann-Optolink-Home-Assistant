@@ -38,6 +38,9 @@ class CircuitPatch(BaseModel):
     room_setpoint_reduced: float | None = None
     heating_curve_slope: float | None = None
     heating_curve_level: float | None = None
+    party: int | None = None
+    party_setpoint: float | None = None
+    economy: int | None = None
 
 
 class HotWaterPatch(BaseModel):
@@ -72,3 +75,10 @@ class SlotIn(BaseModel):
 class SchedulePatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
     slots: list[SlotIn] = Field(description="Up to 4 ascending, non-overlapping slots; an empty list switches the day off")
+
+
+class HolidayPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    start: str | None = Field(default=None, description="First day away, YYYY-MM-DD")
+    end: str | None = Field(default=None, description="Return day, YYYY-MM-DD")
+    clear: bool = Field(default=False, description="Remove the holiday program (sets both dates to the 'unset' value)")

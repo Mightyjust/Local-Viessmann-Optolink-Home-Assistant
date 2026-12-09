@@ -83,3 +83,29 @@ Damit ist die Wochentagsreihenfolge für Mittwoch (Index 2) und Sonntag (Index 6
 | Heizung HK2 Sonntag, zwei Fenster | 06:00–08:00 und 15:30–22:00 (`30407bb0ffffffff`) | So zeigt beide Fenster, je Normal | bestätigt; zurückgestellt auf 15:30–22:00 |
 
 Hinweis: Der Regler hatte die Zeit ursprünglich im zweiten Fenster (`ffff7bb0ffffffff`), vom Betreiber so eingestellt. Das Gateway schreibt Fenster immer lückenlos ab dem ersten Fenster. Auf Wunsch des Betreibers wurden danach auch Montag, Dienstag, Donnerstag, Freitag und Samstag so geschrieben. Alle sieben Tage liegen jetzt im ersten Fenster (`7bb0ffffffffffff`); die Zeiten und die Anzeige sind gleich. Heizung M2 und Warmwasser stehen im Profil auf `write.verified: true` (alle sieben Tage). Schreibzugriff im Betrieb: eingeschaltet.
+
+## Ergebnis Betriebsart-Codes, Party und Sparbetrieb (2026-12-09)
+
+**Betriebsart (`0x3323`)**, jeweils geschrieben, zurückgelesen und am Display geprüft:
+
+| Code | Anzeige am Gerät | Freigabe |
+|---|---|---|
+| 0 | „Abschaltbetrieb“ (Menü Betriebsprogramm angehakt) | ja |
+| 1 | „Nur Warmwasser“ | ja |
+| 2 | „Heizen und Warmwasser“ | ja |
+| 3 | „Externes Programm“, oben nur die Frostschutz-Schneeflocke | nein |
+| 4 | „Externes Programm“, oben Warmwasser-, Heizungs- und Sonnensymbol | nein |
+
+Messung (`docs/probe-run-6-external-modes.log`): In beiden externen Programmen steht die Heizkreispumpe still (kein Heizen). Code 4: Speicherladepumpe und Zirkulation laufen, Kessel-Soll 53 °C. Code 3: Speicherladepumpe läuft, Kessel-Soll fällt auf 19,7 °C (kein Aufheizen). Die Codes sind deshalb keine Komfortmodi („dauernd normal/reduziert“) und im Profil auf `max: 2` gesperrt. Bei der Rückkehr auf Code 2 stand die Anzeige wieder normal. Danach lud der Regler den Speicher einmal nach (Heizkreispumpe stand dabei ca. 20 Minuten still, Warmwasser-Vorrang); ob das mit dem Test zusammenhängt, ist nicht belegt.
+
+**Party (`0x3303`), Sparbetrieb (`0x3302`), Party-Temperatur (`0x3308`)**
+- Party und Sparbetrieb schließen sich gegenseitig aus (am Display und im Regler). Zustand: `0x3330` (Party), `0x3331` (Spar).
+- Die Party-Temperatur liegt bei `0x3308` und ist nicht die normale Raumtemperatur (`0x3306`). Gefunden durch Vergleich der Adressen vor und nach dem Einstellen von 25 °C am Display (`docs/probe-run-7-party-baseline.log`, `docs/probe-run-8-party-25.log`).
+- Über die API gesetzt und am Display bestätigt: Party an, Party-Temperatur 25 °C, Party aus, Sparbetrieb an und aus. Alle Werte danach auf den Ausgangszustand zurückgestellt (Party aus, 22 °C, Spar aus).
+- Ein erster Party-Versuch (21:11) wurde vom Regler nicht übernommen (Rücklesen 0), der zweite (21:15) schon. Die Ursache ist nicht geklärt (möglicherweise war am Display ein Menü offen).
+- Fehler im Ablauf: Eine zunächst falsch zugeordnete Adresse (`0x3306` als Party-Temperatur) änderte kurz die normale Raumtemperatur von 22 auf 23 °C. Sofort zurückgestellt und die Zuordnung korrigiert.
+- Im Profil freigegeben: `party_m2`, `economy_m2`, `party_setpoint_m2`.
+
+## Protokoll der Zustandswechsel
+
+Neu: `data/state-changes.log` (klein, rotierend). Jeder Wechsel von Pumpen, Brenner, Störung und Einstellungen wird mit Zeitstempel protokolliert, zum Beispiel `heating_pump_m2: True -> False`. So lässt sich später nachvollziehen, wann die Heizkreispumpe oder die Speicherladung lief.
