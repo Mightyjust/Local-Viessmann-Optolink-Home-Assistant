@@ -21,6 +21,7 @@ Alle Endpunkte außer `/api/v1/health` verlangen den Token als `Authorization: B
 | GET | `/api/v1/heating-circuits` | Heizkreise |
 | GET | `/api/v1/hot-water` | Warmwasser |
 | GET | `/api/v1/consumption` | Berechneter Verbrauch (heute, 7 Tage, 30 Tage, gesamt) |
+| GET | `/api/v1/schedules` | Zeitprogramme (Heizung M2, Warmwasser, Zirkulation), nur lesend |
 | GET | `/api/v1/faults` | Störungen |
 | GET | `/api/v1/diagnostics` | Kommunikationsstatistik |
 | GET | `/api/v1/history?names=a,b&hours=6` | Verlauf der letzten Stunden (Arbeitsspeicher) |

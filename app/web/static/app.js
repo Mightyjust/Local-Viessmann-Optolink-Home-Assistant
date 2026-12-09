@@ -7,7 +7,7 @@ const TOKEN_KEY = 'vlh.token';
 
 const S = {
   values: {}, burner: null, faults: null, status: null, caps: null, circuits: null, hot: null,
-  usage: null, catalog: null, diag: null, hist: null,
+  usage: null, catalog: null, diag: null, hist: null, sched: null,
   conn: { connected: true }, phase: 'starting',
   ws: null, wsOpen: false, apiDown: false, lastOk: 0,
   view: 'plant', range: 6, pending: {},
@@ -104,9 +104,10 @@ $('#login-form').addEventListener('submit', async (e) => {
 /* ------------------------------------------------------------ data refresh */
 async function refreshCore() {
   try {
-    const [values, burner, faults, status] = await Promise.all([
-      api('/values'), api('/burner'), api('/faults'), api('/status'),
+    const [values, burner, faults, status, sched] = await Promise.all([
+      api('/values'), api('/burner'), api('/faults'), api('/status'), api('/schedules').catch(() => null),
     ]);
+    if (sched) S.sched = sched;
     S.values = values; S.burner = burner; S.faults = faults; S.status = status;
     S.conn = status.connection; S.phase = status.phase;
     S.apiDown = false; S.lastOk = Date.now();
@@ -289,6 +290,33 @@ function row(label, v, text, sub) {
 const val = (n, d = 1, unit = '°C') => { const x = num(V(n)); return x == null ? '–' : `${fmt(x, d)} <small>${unit}</small>`; };
 const onoff = (n) => { const v = V(n); return v?.available ? (v.value ? 'an' : 'aus') : '–'; };
 
+const DAYS = [['mo', 'Mo'], ['di', 'Di'], ['mi', 'Mi'], ['do', 'Do'], ['fr', 'Fr'], ['sa', 'Sa'], ['so', 'So']];
+function slotsText(slots) {
+  if (slots == null) return '–';
+  return slots.length ? slots.map((x) => `${x.on}–${x.off}`).join(', ') : 'aus';
+}
+function schedRow(sc) {
+  const first = sc.days.mo;
+  const stale = Object.values(sc.days).some((d) => d.stale || !d.valid);
+  const flagged = sc.status === 'tested_doubtful';
+  const q = flagged ? `<span class="q" title="${QDOUBT}">?</span>` : '';
+  let text;
+  let sub = '';
+  if (sc.uniform) {
+    text = `täglich ${slotsText(first.slots)}`;
+  } else {
+    // group consecutive days with identical slots, e.g. "Mo–Fr 06:00–22:00"
+    const groups = [];
+    for (const [k, label] of DAYS) {
+      const t = slotsText(sc.days[k].slots);
+      const last = groups[groups.length - 1];
+      if (last && last.t === t) last.to = label; else groups.push({ from: label, to: label, t });
+    }
+    text = groups.map((g) => `${g.from === g.to ? g.from : `${g.from}–${g.to}`} ${g.t}`).join('<br>');
+  }
+  return `<li${stale ? ' class="stale"' : ''}><span class="k">${esc(sc.label)}${q}${sub}</span><span class="v" style="white-space:normal">${text}</span></li>`;
+}
+
 function factsHtml() {
   if (!Object.keys(S.values).length) return '<p class="note">Noch keine Messwerte.</p>';
   const rt = V('burner_runtime_s');
@@ -324,6 +352,7 @@ function factsHtml() {
       row('Heizkurve Niveau', V('heating_curve_level_m2'), val('heating_curve_level_m2', 0, 'K')),
       row('Reglerzeit', clock, clockTxt),
     ]),
+    S.sched ? `<h2>Zeitprogramme <span class="tag">nur lesen</span></h2><ul class="rows">${Object.values(S.sched).map(schedRow).join('')}</ul>` : '',
   ].join('');
 }
 

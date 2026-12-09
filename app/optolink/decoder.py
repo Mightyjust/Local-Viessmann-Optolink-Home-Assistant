@@ -15,6 +15,27 @@ def _bcd(b: int) -> int:
     return hi * 10 + lo
 
 
+def _slot_time(b: int) -> str:
+    """Schedule byte: hours * 8 + minutes / 10 (0xFF = unused)."""
+    h, m = b >> 3, (b & 7) * 10
+    if h > 24 or m > 50 or (h == 24 and m):
+        raise ProtocolError(f"invalid schedule time byte 0x{b:02x}")
+    return f"{h:02d}:{m:02d}"
+
+
+def decode_schedule(raw: bytes) -> list[dict[str, str]]:
+    """Four on/off pairs; unused pairs are 0xFF. Returns only the used ones."""
+    out = []
+    for i in range(0, 8, 2):
+        on, off = raw[i], raw[i + 1]
+        if on == 0xFF and off == 0xFF:
+            continue
+        if on == 0xFF or off == 0xFF:
+            raise ProtocolError(f"incomplete schedule slot {raw.hex()}")
+        out.append({"on": _slot_time(on), "off": _slot_time(off)})
+    return out
+
+
 def decode(dp: Datapoint, raw: bytes) -> Any:
     if len(raw) != dp.length:
         raise ProtocolError(f"{dp.name}: expected {dp.length} bytes, got {len(raw)}")
@@ -28,6 +49,8 @@ def decode(dp: Datapoint, raw: bytes) -> Any:
         return raw[0] != 0
     if dp.type == "hex":
         return raw.hex().upper()
+    if dp.type == "schedule":
+        return decode_schedule(raw)
     if dp.type == "clock":
         # BCD: century, year, month, day, weekday, hour, minute, second
         year = _bcd(raw[0]) * 100 + _bcd(raw[1])

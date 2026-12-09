@@ -21,3 +21,4 @@
 - Display-Abgleich der Lesewerte dokumentiert.
 - Schreibtest zweiter Block (Raum-Soll reduziert, Warmwasser-Soll, Heizkurve, Betriebsart 2 auf 1 auf 2): erfolgreich und am Display bestätigt; alle sechs Datenpunkte im Profil freigegeben, Betriebsart auf Code 1 und 2 begrenzt.
 - Zeitprogramme per Lesezugriff gefunden (M2 Heizung 0x3000 plus 8 je Tag, Warmwasser 0x2100), Werte stimmen mit dem Display überein.
+- Zeitprogramme lesbar: Typ `schedule` im Profil, `GET /api/v1/schedules`, Anzeige im Dashboard (Heizung M2, Warmwasser, Zirkulation). Tests angepasst (56).

@@ -110,6 +110,11 @@ async def consumption(h: HeatingService = Depends(get_heating)) -> dict:
     return h.consumption.snapshot()
 
 
+@router.get("/schedules", tags=["values"], summary="Time programs (read only)")
+async def schedules(h: HeatingService = Depends(get_heating)) -> dict:
+    return h.schedules()
+
+
 @router.get("/faults", tags=["values"])
 async def faults(h: HeatingService = Depends(get_heating)) -> dict:
     return h.faults()

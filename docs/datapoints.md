@@ -73,3 +73,9 @@ Per Foto bestätigt: Raum-Soll normal 22 °C, Raum-Soll reduziert 3 °C, Warmwas
 Zeitprogramme laut Display: Heizung HK2 Mo bis So 15:30 bis 22:00 Normal, Warmwasser Mo bis So 02:30 bis 08:00 Ein. Sie werden vom Gateway weder gelesen noch geschrieben.
 
 Schreibzugriff bestätigt für `room_setpoint_normal_m2` (siehe write-test-plan.md).
+
+## Zeitprogramme (nur lesend)
+
+Je Programm und Wochentag ein Datenpunkt mit 8 Byte: vier Ein/Aus-Paare, Byte = Stunde * 8 + Minute / 10, `0xFF` = unbenutzt. Adressen: Heizung M2 ab 0x3000, Warmwasser ab 0x2100, Zirkulation ab 0x2200, jeweils plus 8 je Tag, Montag zuerst. Gelesen (docs/probe-run-5-schedules.log) und mit dem Display verglichen: Heizung HK2 Mo bis So 15:30 bis 22:00, Warmwasser Mo bis So 02:30 bis 08:00. Das Zirkulationsprogramm ist am Display nicht geprüft. Die Reihenfolge der Wochentage folgt der openv-Konvention; weil an dieser Anlage alle Tage gleich sind, ist sie nicht unabhängig bestätigt. 0x2000 (A1M1) und 0x3100 liefern ebenfalls Werte, gehören aber nicht zu den hier gezeigten Programmen.
+
+Schreiben von Zeitprogrammen ist nicht implementiert. Es würde einen eigenen, sorgfältig begrenzten Test brauchen.

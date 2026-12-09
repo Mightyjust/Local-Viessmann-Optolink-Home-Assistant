@@ -77,3 +77,19 @@ def test_encode_enforces_limits_and_step():
         encode(dp(type="uint8", length=1, scale=1), 22)          # no write definition
     slope = dp(type="uint8", length=1, scale=0.1, write={"verified": True, "min": 0.2, "max": 3.5, "step": 0.1})
     assert encode(slope, 1.4) == b"\x0e"
+
+
+def test_schedule_decoding_matches_the_display_of_the_real_heating():
+    from app.optolink.decoder import decode_schedule
+    # heating M2 (display: slot 1 empty, slot 2 15:30-22:00) and hot water (slot 1 02:30-08:00)
+    assert decode_schedule(bytes.fromhex("ffff7bb0ffffffff")) == [{"on": "15:30", "off": "22:00"}]
+    assert decode_schedule(bytes.fromhex("1340ffffffffffff")) == [{"on": "02:30", "off": "08:00"}]
+    assert decode_schedule(b"\xff" * 8) == []
+    assert len(decode_schedule(bytes.fromhex("1340 7bb0 ffff ffff".replace(" ", "")))) == 2
+
+
+@pytest.mark.parametrize("raw", ["13ffffffffffffff", "ffff3fb0ffffffff", "ffffc1b0ffffffff"])
+def test_corrupt_schedule_is_rejected(raw):
+    from app.optolink.decoder import decode_schedule
+    with pytest.raises(ProtocolError):
+        decode_schedule(bytes.fromhex(raw))

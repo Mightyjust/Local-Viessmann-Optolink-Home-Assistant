@@ -175,6 +175,27 @@ class HeatingService:
     def hot_water(self) -> dict:
         return {role: self._v(dp) for role, dp in self.profile.hot_water.items()}
 
+    def schedules(self) -> dict:
+        """Time programs as stored in the controller (read only). Days: Monday first."""
+        keys = ("mo", "di", "mi", "do", "fr", "sa", "so")
+        out: dict[str, dict] = {}
+        for sid, names in self.profile.schedules.items():
+            days = {}
+            for key, name in zip(keys, names):
+                v = self.cache.view(name)
+                days[key] = {
+                    "slots": v["value"] if v["available"] else None,
+                    "valid": v["valid"], "stale": v["stale"], "status": v.get("status"),
+                }
+            known = [d["slots"] for d in days.values() if d["slots"] is not None]
+            out[sid] = {
+                "label": {"m2_heating": "Heizung M2", "hot_water": "Warmwasser", "circulation": "Zirkulation"}.get(sid, sid),
+                "days": days,
+                "uniform": bool(known) and len(known) == 7 and all(k == known[0] for k in known),
+                "status": days["mo"]["status"],
+            }
+        return out
+
     def faults(self) -> dict:
         v = self._v("fault_collective")
         return {

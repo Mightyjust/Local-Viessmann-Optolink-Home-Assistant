@@ -258,9 +258,12 @@ def test_test_release_allows_exactly_the_named_datapoint(tmp_path, profile):
     import yaml
     from pathlib import Path
     src = yaml.safe_load((Path(__file__).resolve().parents[1] / "profiles" / "20c8-vplusho1.yaml").read_text(encoding="utf-8"))
+    for dp in src["datapoints"]:
+        if dp.get("write"):
+            dp["write"]["verified"] = False                                                  # nothing verified
     d = tmp_path / "profiles"
     d.mkdir()
-    (d / "p.yaml").write_text(yaml.safe_dump(src, allow_unicode=True), encoding="utf-8")   # nothing verified
+    (d / "p.yaml").write_text(yaml.safe_dump(src, allow_unicode=True), encoding="utf-8")
     s = make_settings(tmp_path, d, writes=True)
     s.writes.test_release = ["room_setpoint_normal_m2"]
     tr = MockTransport(build_demo_memory(0.0))
@@ -283,3 +286,13 @@ def test_test_release_with_unknown_name_stops_the_device_start(tmp_path, profile
     with TestClient(create_app(s, gateway=gw)) as c:
         wait_for(lambda: gw.phase != "starting", 6)
         assert gw.heating is None and tr.write_log == []
+
+
+def test_schedules_are_read_and_exposed(app_env):
+    app, gw, *_ = app_env()
+    with TestClient(app) as c:
+        wait_for(lambda: gw.heating and c.get("/api/v1/schedules", headers=auth(gw)).json().get("hot_water", {}).get("days", {}).get("mo", {}).get("slots") is not None)
+        s = c.get("/api/v1/schedules", headers=auth(gw)).json()
+        assert s["m2_heating"]["days"]["mo"]["slots"] == [{"on": "15:30", "off": "22:00"}]
+        assert s["hot_water"]["days"]["so"]["slots"] == [{"on": "02:30", "off": "08:00"}]
+        assert s["m2_heating"]["uniform"] is True and s["circulation"]["status"] == "tested_doubtful"
