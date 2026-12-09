@@ -29,3 +29,4 @@
 - Party, Sparbetrieb und Party-Temperatur (`0x3308`) umgesetzt, am Display getestet und freigegeben. Dashboard: Steuern zeigt Party und Sparbetrieb.
 - Ferienprogramm: Lesen, Dashboard-Formular und API `PUT /api/v1/holiday/{kreis}` (noch nicht am Gerät getestet).
 - Protokoll der Zustandswechsel `data/state-changes.log`.
+- Dashboard: neuer Tab „Zeiten“ mit Wochenübersicht (24-h-Balken je Tag) und Editor für Heizung M2 und Warmwasser (bis zu 4 Zeitfenster, 10-Minuten-Raster, Übernahme auf mehrere Tage, Bestätigung, Rücklesen). Zirkulation nur Anzeige. `GET /api/v1/schedules` meldet je Programm `writable`.

@@ -107,7 +107,14 @@ async function refreshCore() {
     const [values, burner, faults, status, sched, hol] = await Promise.all([
       api('/values'), api('/burner'), api('/faults'), api('/status'), api('/schedules').catch(() => null), api('/holiday').catch(() => null),
     ]);
-    if (sched) S.sched = sched;
+    if (sched) {
+      S.sched = sched;
+      const key = JSON.stringify(sched);
+      if (key !== S.schedKey) {
+        S.schedKey = key;
+        if (S.view === 'times' && !S.zt.dirty) { S.zt.draft = null; renderTimes(); }
+      }
+    }
     if (hol) S.holiday = hol;
     S.values = values; S.burner = burner; S.faults = faults; S.status = status;
     S.conn = status.connection; S.phase = status.phase;
@@ -659,6 +666,163 @@ function confirmDialog(title, text) {
   });
 }
 
+/* -------------------------------------------------------------------- times */
+const T_DAYS = [['mo', 'Montag', 'Mo'], ['di', 'Dienstag', 'Di'], ['mi', 'Mittwoch', 'Mi'], ['do', 'Donnerstag', 'Do'],
+  ['fr', 'Freitag', 'Fr'], ['sa', 'Samstag', 'Sa'], ['so', 'Sonntag', 'So']];
+const T_PROGS = [['m2_heating', 'Heizung'], ['hot_water', 'Warmwasser'], ['circulation', 'Zirkulation']];
+const T_OFF = { m2_heating: 'Ganztägig reduziert', hot_water: 'Warmwasser aus', circulation: 'Zirkulation aus' };
+S.zt = { prog: 'm2_heating', day: 'mo', draft: null, targets: new Set(['mo']), dirty: false };
+
+const tMin = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const tStr = (x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+const tText = (slots) => (slots == null ? '–' : slots.length ? slots.map((x) => `${x.on}–${x.off}`).join('  ·  ') : 'aus');
+
+function tBar(slots) {
+  const segs = (slots || []).map((s) => {
+    const a = tMin(s.on), b = tMin(s.off);
+    return `<i style="left:${(a / 14.4).toFixed(2)}%;width:${((b - a) / 14.4).toFixed(2)}%"></i>`;
+  }).join('');
+  return `<span class="tbar">${segs}</span>`;
+}
+
+function tValidate(draft) {
+  let prev = -1;
+  for (const s of draft) {
+    const a = tMin(s.on), b = tMin(s.off);
+    if (a >= b) return `Zeitfenster ${s.on}–${s.off}: Ein muss vor Aus liegen.`;
+    if (a < prev) return 'Die Zeitfenster müssen aufsteigend sein und dürfen sich nicht überlappen.';
+    prev = b;
+  }
+  return '';
+}
+
+function tSelect(i, role, value) {
+  const [h, m] = value.split(':').map(Number);
+  const hours = Array.from({ length: 25 }, (_, k) => `<option value="${k}"${k === h ? ' selected' : ''}>${String(k).padStart(2, '0')}</option>`).join('');
+  const mins = [0, 10, 20, 30, 40, 50].map((k) => `<option value="${k}"${k === m ? ' selected' : ''}>${String(k).padStart(2, '0')}</option>`).join('');
+  const dis = S.sched?.[S.zt.prog]?.writable ? '' : ' disabled';
+  return `<span class="tsel"><select data-i="${i}" data-r="${role}h" aria-label="${role === 'on' ? 'Ein' : 'Aus'}, Stunde"${dis}>${hours}</select>`
+    + `<b>:</b><select data-i="${i}" data-r="${role}m" aria-label="${role === 'on' ? 'Ein' : 'Aus'}, Minute"${h === 24 ? ' disabled' : dis}>${mins}</select></span>`;
+}
+
+function tLoadDraft() {
+  const z = S.zt;
+  const slots = S.sched?.[z.prog]?.days?.[z.day]?.slots;
+  z.draft = (slots || []).map((s) => ({ on: s.on, off: s.off }));
+  z.dirty = false;
+}
+
+function renderTimes() {
+  const box = $('#times');
+  if (!S.sched) { box.innerHTML = '<p class="note">Zeitprogramme werden geladen …</p>'; return; }
+  const z = S.zt, prog = S.sched[z.prog];
+  if (!prog) { z.prog = Object.keys(S.sched)[0]; return renderTimes(); }
+  if (!z.draft) tLoadDraft();
+  const progs = T_PROGS.filter(([k]) => S.sched[k]);
+  const seg = `<div class="seg" role="group" aria-label="Programm">${progs.map(([k, l]) => `<button data-prog="${k}" class="${k === z.prog ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const rows = T_DAYS.map(([k, name, short]) => {
+    const d = prog.days[k];
+    const on = k === z.day ? ' on' : '';
+    const off = d.slots && !d.slots.length ? ' dim' : '';
+    return `<li><button class="tday${on}${off}" data-day="${k}" aria-label="${name}: ${tText(d.slots)}"${on ? ' aria-current="true"' : ''}>`
+      + `<span class="dn">${short}</span><span class="tcol">${tBar(d.slots)}<span class="tt">${tText(d.slots)}</span></span></button></li>`;
+  }).join('');
+  const notice = prog.writable ? '' : `<div class="callout warn">${
+    S.caps?.writes_enabled === false
+      ? '<strong>Steuern ist ausgeschaltet.</strong> Die Zeitprogramme werden nur angezeigt.'
+      : '<strong>Nur Anzeige.</strong> Dieses Programm ist noch nicht zum Schreiben freigegeben.'}</div>`;
+  const flag = prog.status === 'tested_doubtful' ? `<p class="note">Werte dieses Programms sind noch nicht am Display geprüft.</p>` : '';
+  box.innerHTML = `<div class="bar">${seg}</div>${notice}${flag}
+    <div class="tscale" aria-hidden="true"><span></span><span class="ticks"><em>0</em><em>6</em><em>12</em><em>18</em><em>24</em></span></div>
+    <ul class="tdays prog-${z.prog}">${rows}</ul>
+    <div id="teditor"></div>`;
+  renderTimeEditor();
+}
+
+function renderTimeEditor() {
+  const el = $('#teditor');
+  if (!el) return;
+  const z = S.zt, prog = S.sched[z.prog];
+  const can = !!prog.writable;
+  const dayName = T_DAYS.find((d) => d[0] === z.day)[1];
+  const err = tValidate(z.draft);
+  const last = z.draft.length ? tMin(z.draft[z.draft.length - 1].off) : 360;
+  const slotRows = z.draft.map((s, i) => `<div class="tslot"><span class="tn">${i + 1}</span>${tSelect(i, 'on', s.on)}<span class="tto">bis</span>${tSelect(i, 'off', s.off)}`
+    + `<button class="tdel" data-del="${i}" aria-label="Zeitfenster ${i + 1} entfernen"${can ? '' : ' disabled'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('');
+  const addDis = !can || z.draft.length >= 4 || last >= 1440 - 10 ? ' disabled' : '';
+  const chips = T_DAYS.map(([k, , short]) => `<button class="chip${z.targets.has(k) ? ' on' : ''}" data-target="${k}" aria-pressed="${z.targets.has(k)}"${can ? '' : ' disabled'}>${short}</button>`).join('');
+  const names = T_DAYS.filter((d) => z.targets.has(d[0])).map((d) => d[2]).join(', ');
+  el.innerHTML = `<div class="tedit">
+    <h2>${dayName}</h2>
+    ${slotRows || `<p class="note tnone">${T_OFF[z.prog]} – an diesem Tag ist kein Zeitfenster eingetragen.</p>`}
+    <button class="ghost tadd" data-add${addDis}>+ Zeitfenster</button>
+    <div class="tapply"><span class="tl">Speichern für</span><div class="tchips">${chips}</div>
+      <div class="tquick"><button class="link-btn" data-quick="wk"${can ? '' : ' disabled'}>Mo–Fr</button><button class="link-btn" data-quick="we"${can ? '' : ' disabled'}>Sa–So</button><button class="link-btn" data-quick="all"${can ? '' : ' disabled'}>Alle Tage</button></div>
+    </div>
+    <p class="err tcheck" ${err ? '' : 'hidden'}>${esc(err)}</p>
+    <div class="row"><button class="ghost" data-reset${z.dirty ? '' : ' disabled'}>Zurücksetzen</button>
+      <button class="primary" data-save${can && z.dirty && !err && z.targets.size ? '' : ' disabled'}>Speichern${z.targets.size ? ` (${names})` : ''}</button></div>
+  </div>`;
+}
+
+$('#times').addEventListener('click', async (e) => {
+  const z = S.zt;
+  const prog = e.target.closest('[data-prog]');
+  if (prog) { z.prog = prog.dataset.prog; z.day = 'mo'; z.targets = new Set(['mo']); z.draft = null; renderTimes(); return; }
+  const day = e.target.closest('[data-day]');
+  if (day) { z.day = day.dataset.day; z.targets = new Set([z.day]); z.draft = null; renderTimes(); return; }
+  const tg = e.target.closest('[data-target]');
+  if (tg) { const k = tg.dataset.target; z.targets.has(k) ? z.targets.delete(k) : z.targets.add(k); z.dirty = true; renderTimeEditor(); return; }
+  const quick = e.target.closest('[data-quick]');
+  if (quick) {
+    const q = quick.dataset.quick;
+    z.targets = new Set(T_DAYS.map((d) => d[0]).filter((k, i) => (q === 'wk' ? i < 5 : q === 'we' ? i >= 5 : true)));
+    z.dirty = true; renderTimeEditor(); return;
+  }
+  const del = e.target.closest('[data-del]');
+  if (del) { z.draft.splice(Number(del.dataset.del), 1); z.dirty = true; renderTimeEditor(); return; }
+  if (e.target.closest('[data-add]')) {
+    const start = z.draft.length ? tMin(z.draft[z.draft.length - 1].off) : 360;
+    z.draft.push({ on: tStr(start), off: tStr(Math.min(start + 120, 1440)) });
+    z.dirty = true; renderTimeEditor(); return;
+  }
+  if (e.target.closest('[data-reset]')) { z.draft = null; z.targets = new Set([z.day]); renderTimes(); return; }
+  const save = e.target.closest('[data-save]');
+  if (!save || save.disabled) return;
+  const order = T_DAYS.map((d) => d[0]).filter((k) => z.targets.has(k));
+  const names = T_DAYS.filter((d) => z.targets.has(d[0])).map((d) => d[2]).join(', ');
+  const label = T_PROGS.find((p) => p[0] === z.prog)[1];
+  const what = z.draft.length ? z.draft.map((s) => `${s.on}–${s.off}`).join(', ') : T_OFF[z.prog].toLowerCase();
+  if (!(await confirmDialog(`Zeitprogramm ${label} ändern?`, `Für ${names}: ${what}. Der Regler bestätigt jeden Tag durch Zurücklesen.`))) return;
+  save.disabled = true;
+  let done = 0;
+  try {
+    for (const k of order) {
+      await api(`/schedules/${z.prog}/${k}`, { method: 'PUT', body: JSON.stringify({ slots: z.draft }) });
+      done += 1;
+    }
+    toast(done === 1 ? 'Gespeichert, vom Regler bestätigt.' : `${done} Tage gespeichert, vom Regler bestätigt.`);
+  } catch (err) {
+    toast(`${done ? `${done} von ${order.length} Tagen gespeichert. ` : ''}${err.message}`, true);
+  }
+  await refreshCore();
+  z.draft = null; z.targets = new Set([z.day]);
+  renderTimes();
+});
+
+$('#times').addEventListener('change', (e) => {
+  const sel = e.target.closest('select[data-i]');
+  if (!sel) return;
+  const z = S.zt, i = Number(sel.dataset.i), role = sel.dataset.r.slice(0, -1);
+  const row = sel.closest('.tslot');
+  const get = (r) => ({ h: Number($(`select[data-r="${r}h"]`, row).value), m: Number($(`select[data-r="${r}m"]`, row).value) });
+  const v = get(role);
+  if (v.h === 24) v.m = 0;
+  z.draft[i][role] = `${String(v.h).padStart(2, '0')}:${String(v.m).padStart(2, '0')}`;
+  z.dirty = true;
+  renderTimeEditor();
+});
+
 /* ------------------------------------------------------------------- system */
 const STATUS_LABEL = { tested: 'Getestet', tested_doubtful: 'Wert ungeprüft', documented: 'Dokumentiert', untested: 'Ungetestet', unsupported: 'Nicht verfügbar', unknown: 'Unbekannt' };
 
@@ -742,6 +906,7 @@ function setView(v) {
   if (v === 'trend') { renderChips(); loadTrend(); }
   if (v === 'usage') loadUsage();
   if (v === 'control') { renderControl(); updateControlNow(); }
+  if (v === 'times') { S.zt.draft = null; S.zt.targets = new Set([S.zt.day]); renderTimes(); }
   if (v === 'system') loadSystem();
   window.scrollTo(0, 0);
 }
@@ -761,7 +926,7 @@ async function boot() {
     if (S.view === 'system') loadSystem();
   }, 60000));
   const v = location.hash.slice(1);
-  if (['plant', 'trend', 'usage', 'control', 'system'].includes(v)) setView(v);
+  if (['plant', 'trend', 'usage', 'control', 'times', 'system'].includes(v)) setView(v);
 }
 
 (function init() {
