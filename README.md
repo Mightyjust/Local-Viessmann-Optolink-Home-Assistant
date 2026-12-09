@@ -61,3 +61,7 @@ Ohne Heizung zum Ausprobieren: `VLH_TRANSPORT=mock`. Details in [docs/installati
 - Schrift Archivo (SIL OFL 1.1), Lizenztext in `app/web/static/fonts/`
 
 Die Nutzung erfolgt auf eigene Verantwortung. Die originale Viessmann-Regelung bleibt für Heizungsregelung und Sicherheitsfunktionen zuständig.
+
+## Lizenz
+
+GNU General Public License, Version 3 (GPL-3.0), siehe `LICENSE`. Copyright (C) 2026 Mighty. Die Verbindung zur Heizung nutzt Protokollwissen aus dem openv-Projekt; die Optolink-Referenzimplementierung von philippoo66 steht ebenfalls unter GPL-3.0. Eigener Code wurde nicht daraus kopiert.
