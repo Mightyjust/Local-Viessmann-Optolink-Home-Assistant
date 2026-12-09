@@ -129,3 +129,7 @@ Getestet am 2026-12-09. Gesetzt über `PUT /api/v1/holiday/m2` (Abreise 20.12.20
 Die Werte stimmen im Rahmen der Rundung und des kleinen Zeitversatzes. Die Brennerstarts zeigt das Display an keiner Stelle (Information, Allgemein). Ein Vergleich ist deshalb nur indirekt möglich: Das Journal protokolliert jede Änderung des Zählers (`burner_starts: alt -> neu (+n)`) neben Brenner an/aus und der Laufzeit. Seit dem Start der Zählung heute: 11 Starts in 3796 s Brennerlaufzeit.
 
 Fix: Beim Dienststart schrieb das Journal ein falsches „burner: an -> aus“; ein unbekannter Vorzustand wird nicht mehr protokolliert.
+
+## Anzeigen laut Anleitung (Information)
+
+Die Bedienungsanleitung führt unter Information, Allgemein weitere Abfragen auf (gemeinsame Vorlauftemperatur, Betriebsstunden je Brennerstufe, Brennstoffverbrauch, Sammelstörmeldung u. a.). Die Anzeige hängt von der Ausstattung ab. Am Display dieser Anlage erscheinen unter Allgemein nur Außentemperatur, Kesseltemperatur, Abgastemperatur, Brenner, Betriebsstunden, Uhrzeit und Datum. Es ist kein besonderer Modus nötig und nicht vorgesehen (die Fachkraft-Ebene bleibt unberührt). Folgen: Brennerstarts, Betriebsstunden je Stufe und Brennstoffverbrauch lassen sich am Display nicht gegenprüfen. Der Brenner ist modulierend (Technische Daten), die Stufenwerte sind vermutlich Modulationsdaten.
