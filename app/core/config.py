@@ -102,4 +102,10 @@ def load_settings(path: str | os.PathLike | None = None) -> Settings:
         settings.optolink.transport = os.environ["VLH_TRANSPORT"]
     if os.environ.get("VLH_PORT"):
         settings.server.port = int(os.environ["VLH_PORT"])
+    if settings.optolink.transport == "mock":
+        # Demo data must never mix with the counters of the real heating.
+        if settings.consumption.state_file == "data/consumption.json":
+            settings.consumption.state_file = "data/demo/consumption.json"
+        if settings.writes.audit_file == "data/audit.log":
+            settings.writes.audit_file = "data/demo/audit.log"
     return settings

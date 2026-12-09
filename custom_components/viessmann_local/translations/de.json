@@ -1,0 +1,106 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Viessmann Local Heating Assistant",
+        "description": "Adresse und Token des lokalen Gateways auf dem Raspberry Pi.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "token": "API-Token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neu anmelden",
+        "description": "Der Token wurde geändert oder wird abgelehnt. Bitte den aktuellen Token eingeben.",
+        "data": {
+          "token": "API-Token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Gateway nicht erreichbar.",
+      "invalid_auth": "Token ungültig.",
+      "not_ready": "Das Gateway läuft, hat aber noch keine Verbindung zur Heizung."
+    },
+    "abort": {
+      "already_configured": "Dieses Gateway ist bereits eingerichtet.",
+      "reauth_successful": "Token aktualisiert."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outside_temp": {
+        "name": "Außentemperatur"
+      },
+      "boiler_temp": {
+        "name": "Kesseltemperatur"
+      },
+      "boiler_setpoint": {
+        "name": "Kessel-Solltemperatur"
+      },
+      "flow_temp_m2": {
+        "name": "Vorlauftemperatur Heizkreis M2"
+      },
+      "dhw_temp": {
+        "name": "Warmwassertemperatur"
+      },
+      "flue_gas_temp": {
+        "name": "Abgastemperatur"
+      },
+      "dhw_setpoint": {
+        "name": "Warmwasser-Solltemperatur"
+      },
+      "room_setpoint_normal_m2": {
+        "name": "Raum-Soll normal M2"
+      },
+      "room_setpoint_reduced_m2": {
+        "name": "Raum-Soll reduziert M2"
+      },
+      "heating_curve_slope_m2": {
+        "name": "Heizkurve Neigung M2"
+      },
+      "heating_curve_level_m2": {
+        "name": "Heizkurve Niveau M2"
+      },
+      "operating_mode_m2": {
+        "name": "Betriebsart M2"
+      },
+      "burner_runtime": {
+        "name": "Brennerlaufzeit"
+      },
+      "burner_starts": {
+        "name": "Brennerstarts"
+      },
+      "oil_total": {
+        "name": "Heizöl (berechnet)"
+      },
+      "energy_total": {
+        "name": "Energieinhalt Heizöl (berechnet)"
+      }
+    },
+    "binary_sensor": {
+      "heating_pump_m2": {
+        "name": "Heizkreispumpe M2"
+      },
+      "dhw_charge_pump": {
+        "name": "Speicherladepumpe"
+      },
+      "circulation_pump": {
+        "name": "Zirkulationspumpe"
+      },
+      "internal_pump": {
+        "name": "Interne Pumpe"
+      },
+      "burner_active": {
+        "name": "Brenner"
+      },
+      "fault": {
+        "name": "Störung"
+      },
+      "heating_link": {
+        "name": "Verbindung zur Heizung"
+      }
+    }
+  }
+}

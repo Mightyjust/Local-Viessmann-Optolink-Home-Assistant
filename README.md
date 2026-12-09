@@ -35,6 +35,10 @@ Status: **Version 0.1.0.** Gateway mit REST-API, WebSocket, Token-Authentifizier
 | [docs/roadmap.md](docs/roadmap.md) | Roadmap |
 | [docs/changelog.md](docs/changelog.md) | Änderungen |
 
+## Home Assistant
+
+Die Integration liegt in diesem Repository und lässt sich über HACS installieren: HACS, Integrationen, Menü, Benutzerdefinierte Repositories, Adresse dieses Repositories, Kategorie „Integration“. Details in [docs/home-assistant.md](docs/home-assistant.md).
+
 ## Schnellstart
 
 ```bash

@@ -1,0 +1,106 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Viessmann Local Heating Assistant",
+        "description": "Address and token of the local gateway on the Raspberry Pi.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "token": "API token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate",
+        "description": "The token was changed or is rejected. Enter the current token.",
+        "data": {
+          "token": "API token"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Gateway not reachable.",
+      "invalid_auth": "Invalid token.",
+      "not_ready": "The gateway runs but has no connection to the heating yet."
+    },
+    "abort": {
+      "already_configured": "This gateway is already configured.",
+      "reauth_successful": "Token updated."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "outside_temp": {
+        "name": "Outside temperature"
+      },
+      "boiler_temp": {
+        "name": "Boiler temperature"
+      },
+      "boiler_setpoint": {
+        "name": "Boiler setpoint"
+      },
+      "flow_temp_m2": {
+        "name": "Flow temperature circuit M2"
+      },
+      "dhw_temp": {
+        "name": "Hot water temperature"
+      },
+      "flue_gas_temp": {
+        "name": "Flue gas temperature"
+      },
+      "dhw_setpoint": {
+        "name": "Hot water setpoint"
+      },
+      "room_setpoint_normal_m2": {
+        "name": "Room setpoint normal M2"
+      },
+      "room_setpoint_reduced_m2": {
+        "name": "Room setpoint reduced M2"
+      },
+      "heating_curve_slope_m2": {
+        "name": "Heating curve slope M2"
+      },
+      "heating_curve_level_m2": {
+        "name": "Heating curve level M2"
+      },
+      "operating_mode_m2": {
+        "name": "Operating mode M2"
+      },
+      "burner_runtime": {
+        "name": "Burner runtime"
+      },
+      "burner_starts": {
+        "name": "Burner starts"
+      },
+      "oil_total": {
+        "name": "Oil consumption (calculated)"
+      },
+      "energy_total": {
+        "name": "Oil energy content (calculated)"
+      }
+    },
+    "binary_sensor": {
+      "heating_pump_m2": {
+        "name": "Heating pump M2"
+      },
+      "dhw_charge_pump": {
+        "name": "DHW charge pump"
+      },
+      "circulation_pump": {
+        "name": "Circulation pump"
+      },
+      "internal_pump": {
+        "name": "Internal pump"
+      },
+      "burner_active": {
+        "name": "Burner"
+      },
+      "fault": {
+        "name": "Fault"
+      },
+      "heating_link": {
+        "name": "Link to heating"
+      }
+    }
+  }
+}
