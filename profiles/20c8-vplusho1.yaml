@@ -1,0 +1,24 @@
+# Geräteprofil: Viessmann Vitotronic 200 (HO1), Familie VPlusHO1, Geräte-ID 0x20C8
+# Stand 2026-12-09. Quelle der Adressen: openv-Wiki "Adressen" (Spalte VPlusHO1).
+# Es gibt KEINE Schreibzugriffe; "write: false" gilt für alle Einträge.
+profile:
+  device_id: "20C8"
+  family: VPlusHO1
+  description: "Vitotronic 200 (HO1) - Oel-Brennwert, 1 Heizkreis mit und 1 ohne Mischer (laut openv)"
+  protocol: "300"          # getestet; laut openv auch KW
+  serial: {baudrate: 4800, bytesize: 8, parity: E, stopbits: 2}
+  verification: "Geraete-ID per Optolink gelesen; Familie per openv zugeordnet; Typenschild offen"
+
+datapoints:
+  - {name: outside_temp_lowpass,  label: "Aussentemperatur (Tiefpass)",  addr: 0x5525, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [-50, 60], poll_s: 30,  source: openv, status: tested}
+  - {name: outside_temp_damped,   label: "Aussentemperatur (gedaempft)", addr: 0x5527, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [-50, 60], poll_s: 30,  source: openv, status: tested}
+  - {name: flow_temp_m2,          label: "Vorlauftemperatur M2",         addr: 0x3900, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110],  poll_s: 30,  source: openv, status: tested}
+  - {name: boiler_temp_lowpass,   label: "Kesseltemperatur (Tiefpass)",  addr: 0x0810, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110],  poll_s: 15,  source: openv, status: tested}
+  - {name: dhw_temp_lowpass,      label: "Speichertemperatur (Tiefpass)",addr: 0x0812, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110],  poll_s: 30,  source: openv, status: tested}
+  - {name: dhw2_temp_lowpass,     label: "Speichertemperatur 2 (Tiefpass)", addr: 0x0814, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110], poll_s: 60, source: openv, status: tested_value_doubtful, note: "liefert 20.0 - vermutlich kein Fuehler"}
+  - {name: flue_gas_temp_lowpass, label: "Abgastemperatur (Tiefpass)",   addr: 0x0816, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 400],  poll_s: 30,  source: openv, status: tested}
+  - {name: return_temp_lowpass,   label: "Ruecklauftemperatur 17A (Tiefpass)", addr: 0x0818, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110], poll_s: 60, source: openv, status: tested_value_doubtful, note: "liefert 20.0 - vermutlich kein Fuehler"}
+  - {name: boiler_setpoint,       label: "Kesselsolltemperatur",         addr: 0x555A, length: 2, type: int16, byteorder: little, scale: 0.1, unit: "degC", write: false, range: [0, 110],  poll_s: 30,  source: openv, status: tested}
+  - {name: burner_starts,         label: "Brennerstarts",                addr: 0x088A, length: 4, type: uint32, byteorder: little, scale: 1,   unit: "",     write: false, range: [0, 4294967295], poll_s: 60, source: openv, status: tested_value_doubtful, note: "Wert 164434 ergibt ~28 Starts/h - Bedeutung am Display pruefen"}
+  - {name: burner_runtime_stage1, label: "Brennerbetriebsstunden Stufe 1", addr: 0x0886, length: 4, type: uint32, byteorder: little, scale: 1, unit: "s",     write: false, range: [0, 4294967295], poll_s: 60, source: openv, status: tested}
+  - {name: operating_mode_a1m1,   label: "Aktuelle Betriebsart A1M1",    addr: 0x2500, length: 22, type: raw, byteorder: little, scale: 1,  unit: "",     write: false, poll_s: 60, source: openv, status: documented_untested, note: "22 Byte laut Wiki, Struktur ungeklaert"}
