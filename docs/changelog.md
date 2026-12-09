@@ -37,3 +37,4 @@
 - Journal: Diagnose-Rohwerte (Brennerstufen, aktuelle Betriebsart M2, Party-/Sparzustand, Ferienstatus) werden bei Änderung protokolliert, um ihre Bedeutung aus dem Betrieb abzuleiten.
 - Ölverbrauch: vorläufiger Düsendurchsatz 1,5 l/h (Schätzung aus den Technischen Daten, Kalibrierung mit Tankstand folgt).
 - Lizenz: GPL-3.0 (`LICENSE`) in beiden Repositories. Integration 0.2.0 getaggt.
+- Gateway 0.2.0, Integration 0.3.0: automatische Erkennung per mDNS (`discovery`, Abhängigkeit `zeroconf`). Das Gateway kündigt sich an, Home Assistant findet es und fragt nur den Token ab.

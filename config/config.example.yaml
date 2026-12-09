@@ -7,6 +7,10 @@ server:
   host: 0.0.0.0          # nur im vertrauenswürdigen lokalen Netz betreiben
   port: 8080
 
+discovery:
+  enabled: true          # Gateway im LAN per mDNS ankündigen (Adresse, Port, Version; nie den Token), damit Home Assistant es findet
+  name: null             # Instanzname, Standard "Viessmann Local <Rechnername>"
+
 optolink:
   transport: serial      # serial = echte Heizung, mock = Demo mit simuliertem Gerät
   port: /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0

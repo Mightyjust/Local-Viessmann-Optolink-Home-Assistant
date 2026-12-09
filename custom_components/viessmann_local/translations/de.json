@@ -16,6 +16,13 @@
         "data": {
           "token": "API-Token"
         }
+      },
+      "discovery_confirm": {
+        "title": "Viessmann-Heizung gefunden",
+        "description": "Das Gateway unter {host}:{port} wurde in deinem Netzwerk gefunden. Gib den API-Token ein, um es hinzuzufügen. Der Token steht im Dashboard des Gateways unter System, oder in data/api_token auf dem Raspberry Pi.",
+        "data": {
+          "token": "API-Token"
+        }
       }
     },
     "error": {

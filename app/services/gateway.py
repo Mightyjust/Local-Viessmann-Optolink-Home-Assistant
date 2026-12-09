@@ -7,6 +7,7 @@ import logging
 import time
 from pathlib import Path
 
+from .. import __version__
 from ..core.config import Settings
 from ..core.logging import audit_logger, journal_logger
 from ..core.security import load_or_create_token
@@ -17,6 +18,7 @@ from ..optolink.mock import DemoDevice, MockTransport
 from ..optolink.transport import SerialTransport, Transport
 from .cache_service import History, ValueCache
 from .consumption_service import ConsumptionService
+from .discovery import Discovery
 from .heating_service import HeatingService
 from .polling_service import PollingService
 from .websocket_service import EventHub
@@ -32,6 +34,7 @@ class Gateway:
         self.phase = "starting"
         self.phase_detail: str | None = None
         self.test_released: set[str] = set()
+        self.discovery = Discovery(settings, __version__)
         self.device_id: str | None = None
         self.profile: Profile | None = None
         self.heating: HeatingService | None = None
@@ -71,8 +74,10 @@ class Gateway:
         self.client.add_state_listener(lambda c: loop.call_soon_threadsafe(self._link_changed, c))
         self.client.start()
         self._tasks = [asyncio.create_task(self._main(), name="gateway-main")]
+        await self.discovery.start()
 
     async def stop(self) -> None:
+        await self.discovery.stop()
         if self._stop:
             self._stop.set()
         for t in self._tasks:

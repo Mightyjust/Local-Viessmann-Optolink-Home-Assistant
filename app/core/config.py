@@ -20,6 +20,11 @@ class ServerCfg(_Section):
     port: int = 8080
 
 
+class DiscoveryCfg(_Section):
+    enabled: bool = True               # announce the gateway on the LAN (mDNS) so Home Assistant finds it
+    name: str | None = None            # instance name, default "Viessmann Local <hostname>"
+
+
 class OptolinkCfg(_Section):
     transport: str = "serial"          # serial | mock (demo, no heating needed)
     port: str = DEFAULT_PORT
@@ -79,6 +84,7 @@ class LoggingCfg(_Section):
 
 class Settings(_Section):
     server: ServerCfg = ServerCfg()
+    discovery: DiscoveryCfg = DiscoveryCfg()
     optolink: OptolinkCfg = OptolinkCfg()
     device: DeviceCfg = DeviceCfg()
     polling: PollingCfg = PollingCfg()

@@ -4,3 +4,4 @@ uvicorn>=0.30
 websockets>=13
 pyyaml>=6
 pydantic>=2.7
+zeroconf>=0.130

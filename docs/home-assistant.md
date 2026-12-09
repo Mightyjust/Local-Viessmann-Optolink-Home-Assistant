@@ -8,7 +8,9 @@ Die Integration `viessmann_local` liegt in `custom_components/viessmann_local/`.
 
 **Über HACS:** Dieses Repository als benutzerdefiniertes Repository (Kategorie Integration) hinzufügen.
 
-Danach: Einstellungen, Geräte und Dienste, Integration hinzufügen, „Viessmann Local Heating Assistant“. Einzugeben sind Adresse und Port des Gateways (Standard 8080) und der API-Token aus `data/api_token` (oder der im Dashboard gesetzte Token).
+**Automatisch:** Läuft das Gateway im selben Netz (mit Version 0.2.0 oder neuer), erscheint es in Home Assistant unter Einstellungen, Geräte und Dienste als „Entdeckt“. Du gibst nur den API-Token ein. Ändert sich später die IP-Adresse des Raspberry Pi, findet Home Assistant das Gateway wieder und aktualisiert die Adresse selbst.
+
+**Von Hand:** Einstellungen, Geräte und Dienste, Integration hinzufügen, „Viessmann Local Heating Assistant“. Einzugeben sind Adresse und Port des Gateways (Standard 8080) und der API-Token aus `data/api_token` (oder der im Dashboard gesetzte Token).
 
 Wird der Token im Dashboard geändert, fragt Home Assistant nach dem neuen Token (Neu-Authentifizierung).
 
