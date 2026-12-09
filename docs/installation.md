@@ -10,7 +10,7 @@ Getestet auf Raspberry Pi 5, Debian 13, Python 3.13. Es werden keine Root-Rechte
 ## Einrichten
 
 ```bash
-git clone git@github.com:Mightyjust/Local-Viessmann-Optolink-Home-Assistant.git viessmann-local
+git clone https://github.com/Mightyjust/Local-Viessmann-Optolink-Home-Assistant.git viessmann-local
 cd viessmann-local
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
