@@ -38,7 +38,7 @@ Status: **Version 0.2.0.** Gateway mit REST-API, WebSocket, Token-Authentifizier
 
 ## Home Assistant
 
-Die Integration für HACS liegt im eigenen Repository [Local-Viessmann-Home-Assistant-Integration](https://github.com/Mightyjust/Local-Viessmann-Home-Assistant-Integration) (HACS, Benutzerdefinierte Repositories, Kategorie „Integration“). Eine Kopie des Codes liegt hier unter `custom_components/`. Details in [docs/home-assistant.md](docs/home-assistant.md).
+Die Integration wird über HACS aus dem eigenen Repository [Local-Viessmann-Home-Assistant-Integration](https://github.com/Mightyjust/Local-Viessmann-Home-Assistant-Integration) installiert (HACS, Benutzerdefinierte Repositories, Kategorie „Integration“). **Dieses Repository ist nicht für HACS gedacht**, das Gateway läuft auf dem Raspberry Pi und wird per `git clone` installiert. Der Ordner `custom_components/` hier ist die Quelle der Integration, aus der das andere Repository entsteht. Details in [docs/home-assistant.md](docs/home-assistant.md).
 
 ## Schnellstart
 
