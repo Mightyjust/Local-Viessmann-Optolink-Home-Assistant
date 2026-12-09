@@ -67,6 +67,7 @@ class HeatingService:
                 self.hub.publish({"type": "setpoint_changed", "name": dp.name, "value": value, "previous": previous})
         if changed and had_value and self._journal and dp.name != "controller_clock" and (
             (dp.kind == "status" and dp.type == "bool") or dp.kind == "setting" or dp.name == "fault_collective"
+            or (dp.kind == "diagnostic" and dp.name not in ("burner_hours_alt", "oil_consumption_ctrl"))   # raw values: observe what they mean
         ):
             label = value
             if dp.enum and isinstance(value, (int, float)) and int(value) in dp.enum:
