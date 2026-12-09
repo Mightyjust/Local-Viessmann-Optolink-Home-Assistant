@@ -2,7 +2,7 @@
 
 Lokales Gateway zwischen einer Viessmann-Ölheizung (Optolink) und Home Assistant – ohne Cloud, ohne Viessmann-Konto, ohne MQTT.
 
-Status: **Version 0.1.0.** Gateway mit REST-API, WebSocket, Token-Authentifizierung und Browser-Dashboard läuft im **Nur-Lese-Betrieb**. Schreibzugriffe sind eingebaut, aber standardmäßig abgeschaltet und bisher nicht an der echten Heizung getestet. Die Home-Assistant-Integration (HACS) liegt in einem eigenen Repository.
+Status: **Version 0.2.0.** Gateway mit REST-API, WebSocket, Token-Authentifizierung und Browser-Dashboard läuft an einer echten Vitotronic 200 HO1 (Vitoladens 300-W). Gelesen wird standardmäßig nur. Schreiben ist ausgeschaltet, bis du es in der Konfiguration einschaltest, und gilt nur für Werte, deren Schreiben am Display der Heizung bestätigt wurde (Sollwerte, Betriebsart, Party und Sparbetrieb, Zeitprogramme, Ferienprogramm). Sicherheits- und Codierwerte sind nie schreibbar. Die Home-Assistant-Integration (HACS) liegt in einem eigenen Repository.
 
 ## Funktionen
 
@@ -10,8 +10,9 @@ Status: **Version 0.1.0.** Gateway mit REST-API, WebSocket, Token-Authentifizier
 - Geräteprofile in YAML, die Zuordnung erfolgt über die gelesene Geräte-ID (aktuell `0x20C8`)
 - Cache mit Zeitstempel, Gültigkeit und Veraltungsmarkierung; Brennerstatus und Heizölverbrauch werden aus der Laufzeit berechnet
 - REST-API und WebSocket ([docs/api.md](docs/api.md))
-- Dashboard unter `http://<pi>:8080/` für Handy und Desktop: Anlagenschema, Verlauf, Verbrauch, Steuerung (gesperrt, solange Schreiben nicht freigegeben ist) und Systemstatus. Keine externen Dienste, funktioniert ohne Internet.
-- Die Heizung bleibt eigenständig: das Gateway greift nur lesend zu, außer bei ausdrücklicher Freigabe.
+- Dashboard unter `http://<pi>:8080/` für Handy und Desktop: Anlagenschema, Verlauf, Verbrauch, Zeitprogramme, Steuerung (gesperrt, solange Schreiben nicht freigegeben ist), Prüfstand und Systemstatus. Keine externen Dienste, funktioniert ohne Internet.
+- Die Heizung bleibt eigenständig: das Gateway greift nur lesend zu, außer bei ausdrücklicher Freigabe. Geschrieben wird nur mit Plausibilitätsprüfung, Rücklesen und Protokoll.
+- Automatische Erkennung im Netz (mDNS), damit Home Assistant das Gateway findet.
 
 ## Ergebnisse der Analyse
 
