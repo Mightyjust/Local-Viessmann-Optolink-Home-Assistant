@@ -65,6 +65,9 @@ class GatewayClient:
     async def patch(self, path: str, body: dict) -> Any:
         return await self._request("PATCH", path, body)
 
+    async def put(self, path: str, body: dict) -> Any:
+        return await self._request("PUT", path, body)
+
     async def fetch_all(self) -> dict[str, Any]:
         values, burner, faults, status = await asyncio.gather(
             self.get("/values"), self.get("/burner"), self.get("/faults"), self.get("/status"),
@@ -73,7 +76,17 @@ class GatewayClient:
             consumption = await self.get("/consumption")
         except GatewayError:
             consumption = None
-        return {"values": values, "burner": burner, "faults": faults, "status": status, "consumption": consumption}
+        # Older gateways may not have these endpoints: the integration then simply has no schedule or holiday entities.
+        try:
+            schedules = await self.get("/schedules")
+        except GatewayError:
+            schedules = None
+        try:
+            holiday = await self.get("/holiday")
+        except GatewayError:
+            holiday = None
+        return {"values": values, "burner": burner, "faults": faults, "status": status, "consumption": consumption,
+                "schedules": schedules, "holiday": holiday}
 
 
 async def _detail(resp: aiohttp.ClientResponse) -> str:

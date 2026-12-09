@@ -12,10 +12,18 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfTemperature, UnitOfTime, UnitOfVolume
+import voluptuous as vol
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_platform
+from homeassistant.util import dt as dt_util
+
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import ViessmannConfigEntry
+from .api import GatewayError, GatewayRejected
+from .const import DAYS
 from .coordinator import ViessmannCoordinator
 from .entity import ViessmannEntity
 
@@ -79,7 +87,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ViessmannConfigEntry, ad
     entities: list[SensorEntity] = [ViessmannSensor(coordinator, d) for d in SENSORS if d.key in known]
     if coordinator.capabilities.get("consumption_litres_configured"):
         entities += [ConsumptionSensor(coordinator, d) for d in CONSUMPTION]
+    schedules = (coordinator.data or {}).get("schedules") or {}
+    entities += [ScheduleSensor(coordinator, pid, prog.get("label", pid)) for pid, prog in schedules.items()]
     add(entities)
+
+    platform = entity_platform.async_get_current_platform()
+    platform.async_register_entity_service(
+        "set_schedule",
+        {
+            vol.Required("days"): vol.All(cv.ensure_list, [vol.In(DAYS)], vol.Length(min=1)),
+            vol.Required("slots"): vol.All(
+                cv.ensure_list,
+                [vol.Schema({vol.Required("on"): cv.string, vol.Required("off"): cv.string})],
+                vol.Length(max=4),
+            ),
+        },
+        "async_set_schedule",
+    )
 
 
 class ViessmannSensor(ViessmannEntity, SensorEntity):
@@ -134,3 +158,60 @@ class ConsumptionSensor(ViessmannEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         return {"calculated": True, "basis": "Brennerlaufzeit x Öldurchsatz (Schätzung)"}
+
+
+class ScheduleSensor(ViessmannEntity, SensorEntity):
+    """Today's switching windows of one weekly program. The whole week is in the attributes.
+
+    Change it with the `viessmann_local.set_schedule` service (the gateway validates, writes and reads back).
+    """
+
+    _attr_icon = "mdi:calendar-clock"
+
+    def __init__(self, coordinator: ViessmannCoordinator, program_id: str, label: str) -> None:
+        super().__init__(coordinator, f"schedule_{program_id}")
+        self._pid = program_id
+        self._attr_name = f"Zeitprogramm {label}"
+
+    @property
+    def _program(self) -> dict:
+        return ((self.coordinator.data or {}).get("schedules") or {}).get(self._pid) or {}
+
+    @staticmethod
+    def _text(slots: list[dict] | None) -> str | None:
+        if slots is None:
+            return None
+        return ", ".join(f"{s['on']}-{s['off']}" for s in slots) if slots else "aus"
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self._program)
+
+    @property
+    def native_value(self) -> str | None:
+        day = DAYS[dt_util.now().weekday()]
+        return self._text(((self._program.get("days") or {}).get(day) or {}).get("slots"))
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        days = self._program.get("days") or {}
+        attrs: dict[str, Any] = {d: self._text((days.get(d) or {}).get("slots")) for d in DAYS}
+        attrs["writable"] = bool(self._program.get("writable"))
+        attrs["verification_status"] = self._program.get("status")
+        return attrs
+
+    async def async_set_schedule(self, days: list[str], slots: list[dict[str, str]]) -> None:
+        """Write the same switching windows to the given days. Each day is verified by reading it back."""
+        done: list[str] = []
+        try:
+            for day in DAYS:                       # keep a stable Monday-first order whatever the caller sent
+                if day in days:
+                    await self.coordinator.client.put(f"/schedules/{self._pid}/{day}", {"slots": slots})
+                    done.append(day)
+        except GatewayRejected as err:
+            note = f" Bereits geschrieben: {', '.join(done)}." if done else ""
+            raise HomeAssistantError(f"Heizung hat die Änderung abgelehnt: {err}.{note}") from err
+        except GatewayError as err:
+            raise HomeAssistantError(f"Gateway nicht erreichbar: {err}") from err
+        finally:
+            await self.coordinator.async_request_refresh()

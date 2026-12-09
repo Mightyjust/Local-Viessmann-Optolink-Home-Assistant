@@ -1,16 +1,25 @@
 """Binary sensors: burner, pumps, fault and gateway connection."""
 from __future__ import annotations
 
+from datetime import date
+from typing import Any
+
+import voluptuous as vol
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity, BinarySensorEntityDescription
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import dt as dt_util
 
 from . import ViessmannConfigEntry
+from .api import GatewayError, GatewayRejected
 from .coordinator import ViessmannCoordinator
 from .entity import ViessmannEntity
 
-PUMPS = ("heating_pump_m2", "dhw_charge_pump", "circulation_pump", "internal_pump")
+PUMPS = ("heating_pump_m2", "dhw_charge_pump", "internal_pump")
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ViessmannConfigEntry, add: AddEntitiesCallback) -> None:
@@ -18,7 +27,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ViessmannConfigEntry, ad
     known = set((c.data or {}).get("values", {}))
     entities: list[BinarySensorEntity] = [PumpSensor(c, name) for name in PUMPS if name in known]
     entities += [BurnerSensor(c), FaultSensor(c), ConnectionSensor(c)]
+    holiday = (c.data or {}).get("holiday") or {}
+    entities += [HolidaySensor(c, cid, h.get("label", cid)) for cid, h in holiday.items()]
     add(entities)
+
+    platform = entity_platform.async_get_current_platform()
+    platform.async_register_entity_service(
+        "set_holiday", {vol.Required("start_date"): cv.date, vol.Required("end_date"): cv.date}, "async_set_holiday",
+    )
+    platform.async_register_entity_service("clear_holiday", {}, "async_clear_holiday")
 
 
 class PumpSensor(ViessmannEntity, BinarySensorEntity):
@@ -104,3 +121,64 @@ class ConnectionSensor(ViessmannEntity, BinarySensorEntity):
     def is_on(self) -> bool | None:
         conn = ((self.coordinator.data or {}).get("status") or {}).get("connection") or {}
         return conn.get("connected")
+
+
+class HolidaySensor(ViessmannEntity, BinarySensorEntity):
+    """On while the holiday program of the heating circuit is running (start day to return day).
+
+    Set or remove it with the services `viessmann_local.set_holiday` and `viessmann_local.clear_holiday`.
+    """
+
+    _attr_icon = "mdi:airplane"
+
+    def __init__(self, coordinator: ViessmannCoordinator, circuit_id: str, label: str) -> None:
+        super().__init__(coordinator, f"holiday_{circuit_id}")
+        self._cid = circuit_id
+        self._attr_name = f"Ferienprogramm {label}"
+
+    @property
+    def _h(self) -> dict:
+        return ((self.coordinator.data or {}).get("holiday") or {}).get(self._cid) or {}
+
+    @property
+    def available(self) -> bool:
+        h = self._h
+        return super().available and bool(h.get("known") and h.get("valid") and not h.get("stale"))
+
+    @staticmethod
+    def _day(text: str | None) -> date | None:
+        try:
+            return date.fromisoformat(text) if text else None
+        except ValueError:
+            return None
+
+    @property
+    def is_on(self) -> bool | None:
+        h = self._h
+        if not h.get("known"):
+            return None
+        start, end = self._day(h.get("start")), self._day(h.get("end"))
+        if not h.get("set") or start is None or end is None:
+            return False
+        return start <= dt_util.now().date() <= end
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        h = self._h
+        return {"set": bool(h.get("set")), "start_date": h.get("start"), "end_date": h.get("end")}
+
+    async def _send(self, body: dict) -> None:
+        try:
+            await self.coordinator.client.put(f"/holiday/{self._cid}", body)
+        except GatewayRejected as err:
+            raise HomeAssistantError(f"Heizung hat die Änderung abgelehnt: {err}") from err
+        except GatewayError as err:
+            raise HomeAssistantError(f"Gateway nicht erreichbar: {err}") from err
+        finally:
+            await self.coordinator.async_request_refresh()
+
+    async def async_set_holiday(self, start_date: date, end_date: date) -> None:
+        await self._send({"start": start_date.isoformat(), "end": end_date.isoformat()})
+
+    async def async_clear_holiday(self) -> None:
+        await self._send({"clear": True})

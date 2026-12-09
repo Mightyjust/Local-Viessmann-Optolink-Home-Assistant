@@ -5,3 +5,6 @@ DOMAIN = "viessmann_local"
 DEFAULT_PORT = 8080
 SCAN_INTERVAL = timedelta(seconds=15)
 REQUEST_TIMEOUT = 10
+
+DAYS = ("mo", "di", "mi", "do", "fr", "sa", "so")          # Monday first, as the gateway uses them
+SWITCH_ROLES = ("party", "economy")                         # on/off roles shown as switches, not as selects

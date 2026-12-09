@@ -1,0 +1,47 @@
+set_schedule:
+  target:
+    entity:
+      integration: viessmann_local
+      domain: sensor
+  fields:
+    days:
+      required: true
+      example: '["mo", "di", "mi", "do", "fr"]'
+      selector:
+        select:
+          multiple: true
+          mode: list
+          options:
+            - { value: mo, label: Montag }
+            - { value: di, label: Dienstag }
+            - { value: mi, label: Mittwoch }
+            - { value: do, label: Donnerstag }
+            - { value: fr, label: Freitag }
+            - { value: sa, label: Samstag }
+            - { value: so, label: Sonntag }
+    slots:
+      required: true
+      example: '[{"on": "06:00", "off": "08:00"}, {"on": "17:00", "off": "22:00"}]'
+      selector:
+        object:
+
+set_holiday:
+  target:
+    entity:
+      integration: viessmann_local
+      domain: binary_sensor
+  fields:
+    start_date:
+      required: true
+      selector:
+        date:
+    end_date:
+      required: true
+      selector:
+        date:
+
+clear_holiday:
+  target:
+    entity:
+      integration: viessmann_local
+      domain: binary_sensor

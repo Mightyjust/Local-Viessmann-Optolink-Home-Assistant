@@ -86,9 +86,6 @@
       "dhw_charge_pump": {
         "name": "Speicherladepumpe"
       },
-      "circulation_pump": {
-        "name": "Zirkulationspumpe"
-      },
       "internal_pump": {
         "name": "Interne Pumpe"
       },
@@ -101,6 +98,40 @@
       "heating_link": {
         "name": "Verbindung zur Heizung"
       }
+    }
+  },
+  "services": {
+    "set_schedule": {
+      "name": "Zeitprogramm setzen",
+      "description": "Schreibt dieselben Schaltzeiten auf die gewählten Wochentage eines Zeitprogramms. Die Heizung bestätigt jeden Tag durch Zurücklesen. Bis zu 4 Zeitfenster je Tag, 10-Minuten-Raster, 00:00 bis 24:00, aufsteigend und ohne Überlappung. Eine leere Liste schaltet den Tag aus.",
+      "fields": {
+        "days": {
+          "name": "Tage",
+          "description": "Wochentage zum Schreiben (mo, di, mi, do, fr, sa, so)."
+        },
+        "slots": {
+          "name": "Zeitfenster",
+          "description": "Liste der Zeitfenster mit Ein- und Ausschaltzeit, zum Beispiel ein 06:00, aus 08:00."
+        }
+      }
+    },
+    "set_holiday": {
+      "name": "Ferienprogramm setzen",
+      "description": "Setzt Abreise- und Rückreisetag des Ferienprogramms. Die Heizung zeigt es als Ferienprogramm an.",
+      "fields": {
+        "start_date": {
+          "name": "Abreisetag",
+          "description": "Erster Tag der Abwesenheit."
+        },
+        "end_date": {
+          "name": "Rückreisetag",
+          "description": "Tag der Rückkehr (nicht vor dem Abreisetag, höchstens 366 Tage)."
+        }
+      }
+    },
+    "clear_holiday": {
+      "name": "Ferienprogramm löschen",
+      "description": "Entfernt das Ferienprogramm."
     }
   }
 }

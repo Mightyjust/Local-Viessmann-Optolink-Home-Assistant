@@ -8,3 +8,4 @@ __pycache__/
 config/config.yaml
 config/*.local.yaml
 data/
+.venv-ha/

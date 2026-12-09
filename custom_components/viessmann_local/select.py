@@ -8,6 +8,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import ViessmannConfigEntry
 from .api import GatewayError, GatewayRejected
+from .const import SWITCH_ROLES
 from .coordinator import ViessmannCoordinator
 from .entity import ViessmannEntity
 
@@ -20,6 +21,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ViessmannConfigEntry, ad
         ViessmannSelect(c, w)
         for w in c.capabilities.get("writable_datapoints", [])
         if w.get("writable_now") and w.get("enum") and w["name"] in c.write_targets
+        and c.write_targets[w["name"]][1] not in SWITCH_ROLES
     ])
 
 

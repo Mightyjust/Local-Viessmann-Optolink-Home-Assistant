@@ -86,9 +86,6 @@
       "dhw_charge_pump": {
         "name": "DHW charge pump"
       },
-      "circulation_pump": {
-        "name": "Circulation pump"
-      },
       "internal_pump": {
         "name": "Internal pump"
       },
@@ -101,6 +98,40 @@
       "heating_link": {
         "name": "Link to heating"
       }
+    }
+  },
+  "services": {
+    "set_schedule": {
+      "name": "Set schedule",
+      "description": "Writes the same switching windows to the chosen weekdays of a weekly program. The heating confirms each day by read-back. Up to 4 windows per day, 10-minute steps, 00:00 to 24:00, ascending and not overlapping. An empty list switches the day off.",
+      "fields": {
+        "days": {
+          "name": "Days",
+          "description": "Weekdays to write (mo, di, mi, do, fr, sa, so)."
+        },
+        "slots": {
+          "name": "Switching windows",
+          "description": "List of windows with on and off time, for example on 06:00, off 08:00."
+        }
+      }
+    },
+    "set_holiday": {
+      "name": "Set holiday program",
+      "description": "Sets the departure and return day of the holiday program. The heating shows it as Ferienprogramm.",
+      "fields": {
+        "start_date": {
+          "name": "Departure day",
+          "description": "First day away."
+        },
+        "end_date": {
+          "name": "Return day",
+          "description": "Day of return (not before the departure day, at most 366 days)."
+        }
+      }
+    },
+    "clear_holiday": {
+      "name": "Remove holiday program",
+      "description": "Removes the holiday program."
     }
   }
 }

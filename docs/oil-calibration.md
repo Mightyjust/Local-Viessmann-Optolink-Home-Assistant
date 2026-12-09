@@ -17,4 +17,4 @@ Die Anzeige ist ein Zeigerinstrument mit Strichen im 100-Liter-Abstand. Die Able
 3. Echter Durchsatz = verbrauchte Liter geteilt durch Brennerstunden. Daraus `oil_flow_l_per_h` bzw. `calibration_factor` setzen.
 4. Nach einer Öllieferung beginnt die Messreihe neu (Tankstand vor und nach der Lieferung notieren).
 
-Zu beachten: Die Tanks sind verbunden (Batterie). Alle Anzeigen zeigen denselben Füllstand, jede Anzeige ist auf einen Tank mit 1500 Litern skaliert. Der Gesamtverbrauch ist der Abfall der Anzeige mal Anzahl der verbundenen Tanks (bei gleich großen Tanks). Die Anzahl der Tanks ist noch einzutragen.
+Zu beachten: Die Tanks sind verbunden (Batterie). Alle Anzeigen zeigen denselben Füllstand, jede Anzeige ist auf einen Tank mit 1500 Litern skaliert. Der Gesamtverbrauch ist der Abfall der Anzeige mal Anzahl der verbundenen Tanks (bei gleich großen Tanks). Hier: zwei gleiche Tanks mit je 1500 Litern, also etwa 720 Liter Gesamtinhalt beim Startwert (2 x 360).
