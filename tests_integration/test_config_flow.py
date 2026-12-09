@@ -8,6 +8,9 @@ from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.viessmann_local.api import GatewayAuthError, GatewayConnectionError
+from custom_components.viessmann_local.config_flow import ViessmannConfigFlow
+
+REAL_SCAN = ViessmannConfigFlow._scan
 
 DOMAIN = "viessmann_local"
 STATUS = {"device": {"device_id": "20C8", "model": "Vitotronic 200 HO1"}}
@@ -36,10 +39,19 @@ class Gw:
         return STATUS
 
 
+SCAN = {"result": []}
+
+
 @pytest.fixture(autouse=True)
 def _gateway():
     Gw.error = None
+    SCAN["result"] = []
+
+    async def scan(self):
+        return SCAN["result"]
+
     with patch("custom_components.viessmann_local.config_flow.GatewayClient", Gw), \
+         patch("custom_components.viessmann_local.config_flow.ViessmannConfigFlow._scan", scan), \
          patch("custom_components.viessmann_local.async_setup_entry", return_value=True):
         yield
 
@@ -108,3 +120,30 @@ async def test_manual_setup_still_works(hass):
     assert result["step_id"] == "user"
     done = await hass.config_entries.flow.async_configure(result["flow_id"], {"host": "10.0.0.5", "port": 8080, "token": "good"})
     assert done["type"] is FlowResultType.CREATE_ENTRY and done["data"]["host"] == "10.0.0.5"
+
+
+async def test_manual_form_says_a_gateway_was_found_and_prefills_it(hass):
+    SCAN["result"] = [("192.168.178.119", 8080)]
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    assert "192.168.178.119:8080" in result["description_placeholders"]["found"]
+    defaults = {str(k): (k.default() if callable(k.default) else k.default) for k in result["data_schema"].schema}
+    assert defaults["host"] == "192.168.178.119" and defaults["port"] == 8080
+
+
+async def test_manual_form_without_a_gateway_in_the_network_has_no_hint(hass):
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    assert result["description_placeholders"] == {"found": ""}
+
+
+async def test_manual_form_does_not_offer_a_gateway_that_is_already_set_up(hass):
+    MockConfigEntry(domain=DOMAIN, unique_id="x", data={"host": "192.168.178.119", "port": 8080, "token": "good"}).add_to_hass(hass)
+    SCAN["result"] = [("192.168.178.119", 8080)]
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    assert result["description_placeholders"] == {"found": ""}
+
+
+async def test_a_failing_scan_never_blocks_the_manual_setup(hass):
+    flow = ViessmannConfigFlow()
+    flow.hass = hass
+    with patch("homeassistant.components.zeroconf.async_get_async_instance", side_effect=RuntimeError("no zeroconf")):
+        assert await REAL_SCAN(flow) == []

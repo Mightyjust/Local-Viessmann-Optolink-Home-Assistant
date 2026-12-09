@@ -39,3 +39,4 @@
 - Lizenz: GPL-3.0 (`LICENSE`) in beiden Repositories. Integration 0.2.0 getaggt.
 - Gateway 0.2.0, Integration 0.3.0: automatische Erkennung per mDNS (`discovery`, Abhängigkeit `zeroconf`). Das Gateway kündigt sich an, Home Assistant findet es und fragt nur den Token ab.
 - Integration 0.4.0: `climate`-Entität (Heizkreis M2) und `water_heater`-Entität (Warmwasser), mit Tests.
+- Integration 0.4.1: das manuelle Einrichtungsformular sucht im Netz nach dem Gateway und traegt Adresse und Port ein.

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Viessmann Local Heating Integration",
-        "description": "Adresse und Token des lokalen Gateways auf dem Raspberry Pi.",
+        "description": "Adresse und Token des lokalen Gateways auf dem Raspberry Pi. {found}",
         "data": {
           "host": "Host",
           "port": "Port",

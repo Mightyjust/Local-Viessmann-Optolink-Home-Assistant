@@ -10,7 +10,7 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Mightyjust/Local-Viessmann-Optolink-Home-Assistant/issues",
   "requirements": [],
-  "version": "0.4.0",
+  "version": "0.4.1",
   "zeroconf": [
     "_viessmann-local._tcp.local."
   ]
