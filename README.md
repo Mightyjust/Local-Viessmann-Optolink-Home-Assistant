@@ -2,7 +2,7 @@
 
 Lokales Gateway zwischen einer Viessmann-Ölheizung (Optolink) und Home Assistant – ohne Cloud, ohne Viessmann-Konto, ohne MQTT.
 
-Status: **Version 0.1.0.** Gateway mit REST-API, WebSocket, Token-Authentifizierung und Browser-Dashboard läuft im **Nur-Lese-Betrieb**. Schreibzugriffe sind eingebaut, aber standardmäßig abgeschaltet und bisher nicht an der echten Heizung getestet. Die native Home-Assistant-Integration folgt.
+Status: **Version 0.1.0.** Gateway mit REST-API, WebSocket, Token-Authentifizierung und Browser-Dashboard läuft im **Nur-Lese-Betrieb**. Schreibzugriffe sind eingebaut, aber standardmäßig abgeschaltet und bisher nicht an der echten Heizung getestet. Die Home-Assistant-Integration (HACS) liegt in einem eigenen Repository.
 
 ## Funktionen
 
@@ -37,7 +37,7 @@ Status: **Version 0.1.0.** Gateway mit REST-API, WebSocket, Token-Authentifizier
 
 ## Home Assistant
 
-Die Integration liegt in diesem Repository und lässt sich über HACS installieren: HACS, Integrationen, Menü, Benutzerdefinierte Repositories, Adresse dieses Repositories, Kategorie „Integration“. Details in [docs/home-assistant.md](docs/home-assistant.md).
+Die Integration für HACS liegt im eigenen Repository [Local-Viessmann-Home-Assistant-Integration](https://github.com/Mightyjust/Local-Viessmann-Home-Assistant-Integration) (HACS, Benutzerdefinierte Repositories, Kategorie „Integration“). Eine Kopie des Codes liegt hier unter `custom_components/`. Details in [docs/home-assistant.md](docs/home-assistant.md).
 
 ## Schnellstart
 
