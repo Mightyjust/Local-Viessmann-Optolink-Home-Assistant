@@ -209,7 +209,7 @@ class HeatingService:
     def capabilities(self) -> dict:
         writable = []
         for d in self.profile.active():
-            if d.write:
+            if d.write and d.type != "schedule":
                 writable.append(
                     {
                         "name": d.name,

@@ -296,3 +296,22 @@ def test_schedules_are_read_and_exposed(app_env):
         assert s["m2_heating"]["days"]["mo"]["slots"] == [{"on": "15:30", "off": "22:00"}]
         assert s["hot_water"]["days"]["so"]["slots"] == [{"on": "02:30", "off": "08:00"}]
         assert s["m2_heating"]["uniform"] is True and s["circulation"]["status"] == "tested_doubtful"
+
+
+def test_schedule_write_is_gated_validated_and_read_back(app_env):
+    app, gw, *_ = app_env(writes=True)
+    slot = {"slots": [{"on": "03:00", "off": "09:00"}]}
+    with TestClient(app) as c:
+        h = auth(gw)
+        wait_for(lambda: c.get("/api/v1/schedules", headers=h).json().get("hot_water", {}).get("days", {}).get("mi", {}).get("slots") is not None)
+        # not released in the profile -> rejected even with writes enabled
+        assert c.put("/api/v1/schedules/m2_heating/mi", json=slot, headers=h).status_code == 403
+        assert c.put("/api/v1/schedules/hot_water/mi", json={"slots": [{"on": "03:05", "off": "09:00"}]}, headers=h).status_code == 422
+        r = c.put("/api/v1/schedules/hot_water/mi", json=slot, headers=h)
+        assert r.status_code == 200, r.text
+        res = r.json()["results"][0]
+        assert res["verified"] is True and res["confirmed"] == slot["slots"] and res["previous"] == [{"on": "02:30", "off": "08:00"}]
+        days = c.get("/api/v1/schedules", headers=h).json()["hot_water"]["days"]
+        assert days["mi"]["slots"] == slot["slots"] and days["di"]["slots"] == [{"on": "02:30", "off": "08:00"}]
+        assert c.put("/api/v1/schedules/nope/mi", json=slot, headers=h).status_code == 404
+        assert c.put("/api/v1/schedules/hot_water/xx", json=slot, headers=h).status_code == 422

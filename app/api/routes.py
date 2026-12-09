@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import time
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from .. import __version__
@@ -18,7 +20,7 @@ from ..services.gateway import Gateway
 from ..services.heating_service import HeatingService, WriteFailed
 from .dependencies import get_gateway, get_heating, require_auth
 from ..core.security import generate_token, validate_token, write_token
-from .schemas import CircuitPatch, HealthOut, HotWaterPatch, TokenChange, ValueOut, WriteResponse
+from .schemas import CircuitPatch, HealthOut, HotWaterPatch, SchedulePatch, TokenChange, ValueOut, WriteResponse
 
 import logging
 
@@ -115,6 +117,22 @@ async def schedules(h: HeatingService = Depends(get_heating)) -> dict:
     return h.schedules()
 
 
+_DAYS = ("mo", "di", "mi", "do", "fr", "sa", "so")
+
+
+@router.put("/schedules/{schedule_id}/{day}", tags=["control"], response_model=WriteResponse,
+            summary="Replace one day of a time program (disabled unless writes are enabled and verified)")
+async def put_schedule_day(schedule_id: str, day: str, body: SchedulePatch,
+                           h: HeatingService = Depends(get_heating)) -> WriteResponse:
+    names = h.profile.schedules.get(schedule_id)
+    if names is None:
+        raise HTTPException(404, f"unknown schedule {schedule_id}")
+    if day not in _DAYS:
+        raise HTTPException(422, f"day must be one of {', '.join(_DAYS)}")
+    slots = [s.model_dump() for s in body.slots]
+    return await _apply(h, [(names[_DAYS.index(day)], slots)], f"api:schedule:{schedule_id}:{day}")
+
+
 @router.get("/faults", tags=["values"])
 async def faults(h: HeatingService = Depends(get_heating)) -> dict:
     return h.faults()
@@ -165,7 +183,7 @@ def _write_error(exc: Exception) -> HTTPException:
     return HTTPException(500, {"code": "error", "message": str(exc)})
 
 
-async def _apply(h: HeatingService, targets: list[tuple[str, float]], source: str) -> WriteResponse:
+async def _apply(h: HeatingService, targets: list[tuple[str, Any]], source: str) -> WriteResponse:
     by = h.profile.by_name()
     # validate everything first, so a bad value never results in a partial update
     for name, value in targets:

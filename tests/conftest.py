@@ -45,6 +45,6 @@ def profiles_dir(tmp_path):
     data = yaml.safe_load(PROFILE.read_text(encoding="utf-8"))
     for dp in data["datapoints"]:
         if dp.get("write"):
-            dp["write"]["verified"] = dp["name"] in ("room_setpoint_normal_m2", "operating_mode_m2")
+            dp["write"]["verified"] = dp["name"] in ("room_setpoint_normal_m2", "operating_mode_m2", "schedule_dhw_mi")
     (d / "p.yaml").write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     return d

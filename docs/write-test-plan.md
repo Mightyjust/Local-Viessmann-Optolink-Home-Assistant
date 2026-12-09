@@ -63,3 +63,14 @@ Gemeinsam getestet, ohne Sperre dazwischen, jeweils mit Identität, Änderung um
 | operating_mode_m2 | 2 (Heizen und Warmwasser) | 1 (Nur Warmwasser) | bestätigt, danach zurück auf 2 |
 
 Alle Originalwerte sind wiederhergestellt und am Display geprüft. Alle sechs Datenpunkte stehen im Profil auf `write.verified: true`. Die Betriebsart ist auf die getesteten Codes 1 und 2 begrenzt (`max: 2`); Code 0, 3 und 4 sind nicht getestet. Im Betrieb ist `writes.enabled: false`.
+
+## Ergebnis Zeitprogramme Warmwasser (2026-12-09)
+
+Vorher wurden alle Zeitprogramme gesichert (nicht im Repository). Jeweils Schreiben, Zurücklesen, Display-Prüfung, Rückstellung.
+
+| Test | Geschrieben | Display | Ergebnis |
+|---|---|---|---|
+| Warmwasser Mittwoch | 02:40–08:00 (Original 02:30–08:00) | Mi zeigt 02:40–08:00, zweites Fenster leer | bestätigt; Rückstellung byte-identisch (`1340ffffffffffff`) |
+| Warmwasser Sonntag, zwei Fenster | 02:30–08:00 und 17:00–18:00 (`13408890ffffffff`) | So zeigt beide Fenster; Mo–Fr und Sa unverändert 02:30–08:00 | bestätigt; zurückgestellt |
+
+Damit ist die Wochentagsreihenfolge für Mittwoch (Index 2) und Sonntag (Index 6) belegt und das Schreiben von zwei Fenstern. Alle sieben Warmwasser-Zeitprogramme stehen im Profil auf `write.verified: true`. Heizung M2 bleibt gesperrt: Dort liegt die Zeit im Regler im zweiten Fenster (`ffff7bb0ffffffff`), die Rückstellung würde sie ins erste Fenster legen; das ist noch nicht freigegeben. Zirkulation ist nur lesbar. Im Betrieb ist `writes.enabled: false`.

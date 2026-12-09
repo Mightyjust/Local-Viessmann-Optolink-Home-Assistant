@@ -13,7 +13,8 @@
 # SCHREIBEN: Die "write"-Blöcke haben konservative Grenzen. Sie wirken erst, wenn
 # writes.enabled in der Konfiguration gesetzt UND write.verified: true im Profil steht
 # (nur nach ausdrücklicher Freigabe und dokumentiertem Test, siehe docs/write-test-plan.md).
-# Zeitprogramme (Typ schedule) werden nur gelesen.
+# Zeitprogramme (Typ schedule): Warmwasser ist getestet und freigegeben (Mittwoch und Sonntag am Display
+# bestätigt). Heizung M2 ist Schreibkandidat (verified: false), Zirkulation wird nur gelesen.
 
 profile:
   device_id: "20C8"
@@ -187,20 +188,20 @@ datapoints:
   # Heizung M2 ab 0x3000, Warmwasser ab 0x2100, Zirkulation ab 0x2200, Montag zuerst.
   # Mo, Di und So wurden gelesen und stimmen mit dem Display überein (Heizung HK2 15:30-22:00, Warmwasser 02:30-08:00).
   # Die Zuordnung der übrigen Tage folgt der openv-Reihenfolge; an dieser Anlage sind alle Tage gleich.
-  - {name: schedule_hk_m2_mo, label: "Zeitprogramm Heizung M2 Montag", addr: 0x3000, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_hk_m2_di, label: "Zeitprogramm Heizung M2 Dienstag", addr: 0x3008, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_hk_m2_mi, label: "Zeitprogramm Heizung M2 Mittwoch", addr: 0x3010, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_hk_m2_do, label: "Zeitprogramm Heizung M2 Donnerstag", addr: 0x3018, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_hk_m2_fr, label: "Zeitprogramm Heizung M2 Freitag", addr: 0x3020, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_hk_m2_sa, label: "Zeitprogramm Heizung M2 Samstag", addr: 0x3028, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_hk_m2_so, label: "Zeitprogramm Heizung M2 Sonntag", addr: 0x3030, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_dhw_mo, label: "Zeitprogramm Warmwasser Montag", addr: 0x2100, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_dhw_di, label: "Zeitprogramm Warmwasser Dienstag", addr: 0x2108, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_dhw_mi, label: "Zeitprogramm Warmwasser Mittwoch", addr: 0x2110, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_dhw_do, label: "Zeitprogramm Warmwasser Donnerstag", addr: 0x2118, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_dhw_fr, label: "Zeitprogramm Warmwasser Freitag", addr: 0x2120, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_dhw_sa, label: "Zeitprogramm Warmwasser Samstag", addr: 0x2128, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
-  - {name: schedule_dhw_so, label: "Zeitprogramm Warmwasser Sonntag", addr: 0x2130, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv}
+  - {name: schedule_hk_m2_mo, label: "Zeitprogramm Heizung M2 Montag", addr: 0x3000, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: false}}
+  - {name: schedule_hk_m2_di, label: "Zeitprogramm Heizung M2 Dienstag", addr: 0x3008, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: false}}
+  - {name: schedule_hk_m2_mi, label: "Zeitprogramm Heizung M2 Mittwoch", addr: 0x3010, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: false}}
+  - {name: schedule_hk_m2_do, label: "Zeitprogramm Heizung M2 Donnerstag", addr: 0x3018, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: false}}
+  - {name: schedule_hk_m2_fr, label: "Zeitprogramm Heizung M2 Freitag", addr: 0x3020, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: false}}
+  - {name: schedule_hk_m2_sa, label: "Zeitprogramm Heizung M2 Samstag", addr: 0x3028, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: false}}
+  - {name: schedule_hk_m2_so, label: "Zeitprogramm Heizung M2 Sonntag", addr: 0x3030, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: false}}
+  - {name: schedule_dhw_mo, label: "Zeitprogramm Warmwasser Montag", addr: 0x2100, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: true}}
+  - {name: schedule_dhw_di, label: "Zeitprogramm Warmwasser Dienstag", addr: 0x2108, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: true}}
+  - {name: schedule_dhw_mi, label: "Zeitprogramm Warmwasser Mittwoch", addr: 0x2110, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: true}}
+  - {name: schedule_dhw_do, label: "Zeitprogramm Warmwasser Donnerstag", addr: 0x2118, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: true}}
+  - {name: schedule_dhw_fr, label: "Zeitprogramm Warmwasser Freitag", addr: 0x2120, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: true}}
+  - {name: schedule_dhw_sa, label: "Zeitprogramm Warmwasser Samstag", addr: 0x2128, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: true}}
+  - {name: schedule_dhw_so, label: "Zeitprogramm Warmwasser Sonntag", addr: 0x2130, length: 8, type: schedule, group: schedules, kind: setting, status: tested, source: openv, write: {verified: true}}
   - {name: schedule_zp_mo, label: "Zeitprogramm Zirkulation Montag", addr: 0x2200, length: 8, type: schedule, group: schedules, kind: setting, status: tested_doubtful, source: openv, expose: diagnostic, note: "Am Display nicht geprüft; Werte entsprechen dem Warmwasserprogramm"}
   - {name: schedule_zp_di, label: "Zeitprogramm Zirkulation Dienstag", addr: 0x2208, length: 8, type: schedule, group: schedules, kind: setting, status: tested_doubtful, source: openv, expose: diagnostic, note: "Am Display nicht geprüft; Werte entsprechen dem Warmwasserprogramm"}
   - {name: schedule_zp_mi, label: "Zeitprogramm Zirkulation Mittwoch", addr: 0x2210, length: 8, type: schedule, group: schedules, kind: setting, status: tested_doubtful, source: openv, expose: diagnostic, note: "Am Display nicht geprüft; Werte entsprechen dem Warmwasserprogramm"}

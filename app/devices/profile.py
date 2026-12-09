@@ -25,8 +25,8 @@ class WriteSpec(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     verified: bool = False
-    min: float
-    max: float
+    min: float = 0.0          # not used for schedules (they validate their own structure)
+    max: float = 0.0
     step: float | None = None
 
 

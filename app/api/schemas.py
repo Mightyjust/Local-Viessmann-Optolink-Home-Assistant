@@ -48,7 +48,7 @@ class HotWaterPatch(BaseModel):
 class WriteResult(BaseModel):
     name: str
     previous: Any = None
-    requested: float
+    requested: Any
     confirmed: Any = None
     verified: bool
     timestamp: str
@@ -61,3 +61,14 @@ class WriteResponse(BaseModel):
 class TokenChange(BaseModel):
     model_config = ConfigDict(extra="forbid")
     new_token: str | None = Field(default=None, description="Own token; omit to generate a random one")
+
+
+class SlotIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    on: str = Field(description="HH:MM, 10-minute steps")
+    off: str = Field(description="HH:MM, 10-minute steps, up to 24:00")
+
+
+class SchedulePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    slots: list[SlotIn] = Field(description="Up to 4 ascending, non-overlapping slots; an empty list switches the day off")

@@ -70,10 +70,42 @@ def in_range(dp: Datapoint, value: Any) -> bool:
     return dp.range[0] <= value <= dp.range[1]
 
 
-def encode(dp: Datapoint, value: float) -> bytes:
+def _parse_time(text: Any) -> int:
+    """'HH:MM' -> minutes; only multiples of 10 minutes between 00:00 and 24:00 are representable."""
+    if not isinstance(text, str) or len(text) != 5 or text[2] != ":" or not (text[:2] + text[3:]).isdigit():
+        raise ValidationError(f"time must look like HH:MM, got {text!r}")
+    minutes = int(text[:2]) * 60 + int(text[3:])
+    if int(text[3:]) % 10 or minutes > 24 * 60 or int(text[3:]) > 59:
+        raise ValidationError(f"{text}: only 10-minute steps from 00:00 to 24:00 are possible")
+    return minutes
+
+
+def encode_schedule(slots: Any) -> bytes:
+    """Up to four non-overlapping on/off slots in ascending order -> 8 bytes (0xFF = unused)."""
+    if not isinstance(slots, list) or len(slots) > 4:
+        raise ValidationError("a schedule needs a list of at most 4 slots")
+    out = bytearray(b"\xff" * 8)
+    previous_off = -1
+    for i, slot in enumerate(slots):
+        if not isinstance(slot, dict) or set(slot) != {"on", "off"}:
+            raise ValidationError("each slot needs exactly 'on' and 'off'")
+        on, off = _parse_time(slot["on"]), _parse_time(slot["off"])
+        if on >= off:
+            raise ValidationError(f"slot {slot['on']}-{slot['off']}: 'on' must be before 'off'")
+        if on < previous_off:
+            raise ValidationError("slots must be in ascending order and must not overlap")
+        previous_off = off
+        out[2 * i] = (on // 60) * 8 + (on % 60) // 10
+        out[2 * i + 1] = (off // 60) * 8 + (off % 60) // 10
+    return bytes(out)
+
+
+def encode(dp: Datapoint, value: Any) -> bytes:
     """Encode a value for writing. Validates against the datapoint's write limits."""
     if dp.write is None:
         raise ValidationError(f"{dp.name} has no write definition")
+    if dp.type == "schedule":
+        return encode_schedule(value)
     if dp.type not in INT_TYPES:
         raise ValidationError(f"{dp.name}: type {dp.type} cannot be written")
     if isinstance(value, bool) or not isinstance(value, (int, float)):

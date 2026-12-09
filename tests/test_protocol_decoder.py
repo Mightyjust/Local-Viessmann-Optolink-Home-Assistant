@@ -93,3 +93,26 @@ def test_corrupt_schedule_is_rejected(raw):
     from app.optolink.decoder import decode_schedule
     with pytest.raises(ProtocolError):
         decode_schedule(bytes.fromhex(raw))
+
+
+def test_schedule_encoding_roundtrip_and_validation():
+    from app.optolink.decoder import decode_schedule, encode_schedule
+    from app.optolink.exceptions import ValidationError
+    slots = [{"on": "02:30", "off": "08:00"}, {"on": "15:30", "off": "22:00"}]
+    assert encode_schedule([{"on": "02:30", "off": "08:00"}]) == bytes.fromhex("1340ffffffffffff")
+    assert decode_schedule(encode_schedule(slots)) == slots
+    assert encode_schedule([]) == b"\xff" * 8
+    assert encode_schedule([{"on": "00:00", "off": "24:00"}]) == bytes([0, 24 * 8]) + b"\xff" * 6
+    bad = [
+        [{"on": "02:35", "off": "08:00"}],                       # not a 10-minute step
+        [{"on": "08:00", "off": "02:30"}],                       # off before on
+        [{"on": "02:00", "off": "08:00"}, {"on": "07:00", "off": "09:00"}],   # overlap
+        [{"on": "01:00", "off": "02:00"}] * 5,                   # too many slots
+        [{"on": "25:00", "off": "26:00"}],
+        [{"on": "1:00", "off": "2:00"}],
+        [{"on": "01:00"}],
+        "02:30-08:00",
+    ]
+    for b in bad:
+        with pytest.raises(ValidationError):
+            encode_schedule(b)
