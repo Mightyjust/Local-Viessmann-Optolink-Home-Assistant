@@ -41,3 +41,4 @@
 - Integration 0.4.0: `climate`-Entität (Heizkreis M2) und `water_heater`-Entität (Warmwasser), mit Tests.
 - Integration 0.4.1: das manuelle Einrichtungsformular sucht im Netz nach dem Gateway und traegt Adresse und Port ein.
 - Integration 0.4.2: eigenes Icon und Logo im Ordner `brand` der Integration.
+- Integration 0.4.3: Dokumentations- und Issue-Link zeigen auf das Integrations-Repository.
