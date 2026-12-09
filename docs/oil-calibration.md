@@ -6,7 +6,7 @@ Das Dashboard rechnet den Verbrauch aus der Brennerlaufzeit mal Öldurchsatz (`c
 
 | Datum und Zeit | Brennerlaufzeit-Zähler | Tankanzeige | Bemerkung |
 |---|---|---|---|
-| 2026-12-09 22:57 | 20 906 490 s (5807,3 h) | ca. 350 Liter (Schätzung, plus/minus 50) | Zwei Schütz-Anzeigen „TIT-K Std., L'Integrale 1500 L“, beide Zeiger zwischen den Strichen 300 und 400 |
+| 2026-12-09 22:57 | 20 906 490 s (5807,3 h) | ca. 360 Liter je Anzeige (Nahaufnahme, plus/minus 30) | Schütz „TIT-K Std., L'Integrale 1500 L“, Zeiger zwischen den Strichen 300 und 400, näher an 400. Die Tanks sind verbunden, alle Anzeigen zeigen denselben Stand. |
 
 Die Anzeige ist ein Zeigerinstrument mit Strichen im 100-Liter-Abstand. Die Ablesung ist grob. Für einen brauchbaren Wert sollten zwischen zwei Messungen mindestens 100 bis 150 Liter Verbrauch liegen (im Winter etwa zwei bis vier Wochen).
 
@@ -17,4 +17,4 @@ Die Anzeige ist ein Zeigerinstrument mit Strichen im 100-Liter-Abstand. Die Able
 3. Echter Durchsatz = verbrauchte Liter geteilt durch Brennerstunden. Daraus `oil_flow_l_per_h` bzw. `calibration_factor` setzen.
 4. Nach einer Öllieferung beginnt die Messreihe neu (Tankstand vor und nach der Lieferung notieren).
 
-Zu beachten: Bei mehreren verbundenen Tanks (Batterie) zeigen alle Anzeigen denselben Füllstand, der Verbrauch ergibt sich aus der Summe aller Tanks.
+Zu beachten: Die Tanks sind verbunden (Batterie). Alle Anzeigen zeigen denselben Füllstand, jede Anzeige ist auf einen Tank mit 1500 Litern skaliert. Der Gesamtverbrauch ist der Abfall der Anzeige mal Anzahl der verbundenen Tanks (bei gleich großen Tanks). Die Anzahl der Tanks ist noch einzutragen.
