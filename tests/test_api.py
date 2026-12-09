@@ -252,3 +252,34 @@ def test_token_change_is_refused_without_authentication(app_env):
     with TestClient(app) as c:
         wait_for(lambda: gw.phase == "running")
         assert c.post("/api/v1/token", json={}).status_code == 409
+
+
+def test_test_release_allows_exactly_the_named_datapoint(tmp_path, profile):
+    import yaml
+    from pathlib import Path
+    src = yaml.safe_load((Path(__file__).resolve().parents[1] / "profiles" / "20c8-vplusho1.yaml").read_text(encoding="utf-8"))
+    d = tmp_path / "profiles"
+    d.mkdir()
+    (d / "p.yaml").write_text(yaml.safe_dump(src, allow_unicode=True), encoding="utf-8")   # nothing verified
+    s = make_settings(tmp_path, d, writes=True)
+    s.writes.test_release = ["room_setpoint_normal_m2"]
+    tr = MockTransport(build_demo_memory(0.0))
+    gw = Gateway(s, transport_factory=lambda: tr)
+    app = create_app(s, gateway=gw)
+    with TestClient(app) as c:
+        ready(c, gw)
+        h = auth(gw)
+        assert c.patch("/api/v1/heating-circuits/m2", json={"room_setpoint_normal": 22}, headers=h).status_code == 200
+        assert c.patch("/api/v1/heating-circuits/m2", json={"room_setpoint_reduced": 5}, headers=h).status_code == 403
+        assert c.patch("/api/v1/hot-water", json={"setpoint": 50}, headers=h).status_code == 403
+        assert [a for a, _ in tr.write_log] == [0x3306]
+
+
+def test_test_release_with_unknown_name_stops_the_device_start(tmp_path, profiles_dir):
+    s = make_settings(tmp_path, profiles_dir, writes=True)
+    s.writes.test_release = ["no_such_datapoint"]
+    tr = MockTransport(build_demo_memory(0.0))
+    gw = Gateway(s, transport_factory=lambda: tr)
+    with TestClient(create_app(s, gateway=gw)) as c:
+        wait_for(lambda: gw.phase != "starting", 6)
+        assert gw.heating is None and tr.write_log == []

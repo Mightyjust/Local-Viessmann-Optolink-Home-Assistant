@@ -52,6 +52,9 @@ class WritesCfg(_Section):
     enabled: bool = False                # writes are OFF by default
     min_interval_s: float = 2.0
     audit_file: str = "data/audit.log"
+    # Datapoint names released for a documented first test, in this local config only.
+    # Equivalent to write.verified in the profile, but never ends up in git by accident.
+    test_release: list[str] = Field(default_factory=list)
 
 
 class ConsumptionCfg(_Section):

@@ -91,6 +91,19 @@ class Gateway:
             self.hub.publish({"type": "connection_restored" if connected else "connection_lost"})
 
     # ----------------------------------------------------------------- main
+    def _apply_test_release(self, profile: Profile) -> None:
+        """Release named datapoints for writing (local test only). Unknown names abort, never ignored."""
+        names = self.settings.writes.test_release
+        if not names:
+            return
+        by_name = profile.by_name()
+        for n in names:
+            dp = by_name.get(n)
+            if dp is None or dp.write is None:
+                raise ValueError(f"writes.test_release: {n} is unknown or has no write definition")
+            dp.write.verified = True
+            log.warning("TEST RELEASE: %s may be written (writes.enabled=%s)", n, self.settings.writes.enabled)
+
     async def _main(self) -> None:
         assert self._stop is not None
         self.phase = "connecting"
@@ -115,6 +128,7 @@ class Gateway:
             )
             log.error(self.phase_detail)
             return
+        self._apply_test_release(profile)
         self.profile = profile
         self._build_services(profile)
         self.phase, self.phase_detail = "running", None

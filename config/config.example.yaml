@@ -39,6 +39,8 @@ writes:
                          # im Profil write.verified: true stehen)
   min_interval_s: 2
   audit_file: data/audit.log
+  test_release: []       # Datenpunkte, die NUR für einen dokumentierten Erstest freigegeben werden,
+                         # z. B. [room_setpoint_normal_m2]. Danach wieder leeren.
 
 consumption:
   enabled: true

@@ -1,0 +1,35 @@
+# Erster Schreibtest
+
+Ziel: Nachweis, dass ein einzelner Schreibzugriff über das Gateway funktioniert, zurückgelesen wird und sich folgenlos rückgängig machen lässt. Es wird genau ein Datenpunkt getestet: `room_setpoint_normal_m2` (Adresse 0x3306, Raum-Solltemperatur normal, Heizkreis M2, Bereich 10 bis 30 °C). Kein Sicherheits- oder Codierparameter.
+
+## Originalwerte vor dem Test (2026-12-09, per Optolink gelesen)
+
+| Datenpunkt | Wert |
+|---|---|
+| room_setpoint_normal_m2 (Testobjekt) | 22 °C |
+| room_setpoint_reduced_m2 | 3 °C |
+| operating_mode_m2 | 2 (vermutet: Heizen und Warmwasser) |
+| dhw_setpoint | 55 °C |
+| heating_curve_slope_m2 | 1,2 |
+| heating_curve_level_m2 | 3 K |
+
+Diese Werte werden an der Anlage nicht verändert, außer dem Testobjekt, und dieses nur vorübergehend.
+
+## Voraussetzungen
+
+- Ausdrückliche Freigabe des Besitzers für genau diesen Test.
+- Der Besitzer steht am Regler und sieht die Raum-Solltemperatur normal.
+- Gateway läuft seit mindestens einigen Minuten ohne Fehler (`/api/v1/diagnostics`).
+
+## Ablauf
+
+1. In `config/config.yaml`: `writes.enabled: true` und `writes.test_release: [room_setpoint_normal_m2]`, Dienst neu starten. Im Dashboard unter Steuern ist dann nur dieser Wert entsperrt.
+2. `scripts/write_test.py identity --approved`: schreibt 22 °C (den aktuellen Wert) und liest zurück. Es ändert sich nichts. Prüft Telegramm und Quittung.
+3. `scripts/write_test.py change --to 23 --approved`: setzt 23 °C. Der Besitzer bestätigt am Display, dass dort 23 steht.
+4. `scripts/write_test.py restore --approved`: setzt den gespeicherten Originalwert 22 °C zurück. Der Besitzer bestätigt am Display.
+5. Config zurücksetzen (`writes.enabled: false`, `test_release: []`), Dienst neu starten.
+6. Ergebnis steht automatisch in `docs/write-test-protocol.md`. Erst danach wird `write.verified: true` für diesen Datenpunkt im Profil gesetzt.
+
+## Abbruch
+
+Bei jedem Fehler (Zeitüberschreitung, abweichender Wert beim Zurücklesen, unerwartete Anzeige) wird nicht weiter geschrieben. Wiederherstellung: `restore`, oder den Wert direkt am Regler auf 22 °C stellen. Der Heizbetrieb bleibt in jedem Fall Sache des Reglers.
