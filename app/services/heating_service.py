@@ -76,8 +76,11 @@ class HeatingService:
             self.history.record(dp.name, value)
         if dp.name == "burner_runtime_s":
             self._on_runtime(int(value))
-        elif dp.name == "burner_starts" and self.consumption:
-            self.consumption.on_starts(int(value))
+        elif dp.name == "burner_starts":
+            if changed and had_value and self._journal and isinstance(previous, (int, float)):
+                self._journal.info("burner_starts: %s -> %s (+%s)", int(previous), int(value), int(value) - int(previous))
+            if self.consumption:
+                self.consumption.on_starts(int(value))
         elif dp.name == "fault_collective":
             self._on_fault(bool(value))
 
@@ -109,14 +112,14 @@ class HeatingService:
             if active:
                 self.burner_since = now
                 self.hub.publish({"type": "burner_started"})
-                if self._journal:
+                if self._journal and was is not None:
                     self._journal.info("burner: aus -> an")
             else:
                 if self.burner_since is not None and was:
                     self.last_cycle_s = round(now - self.burner_since)
                 self.burner_since = None
                 self.hub.publish({"type": "burner_stopped", "last_cycle_s": self.last_cycle_s})
-                if self._journal:
+                if self._journal and was is not None:
                     self._journal.info("burner: an -> aus (Laufzeit %s s)", self.last_cycle_s)
             if self.history:
                 self.history.record("burner_active", active, now=time.time())

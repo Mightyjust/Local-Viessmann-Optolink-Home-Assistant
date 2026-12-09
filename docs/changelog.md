@@ -33,3 +33,4 @@
 - Dashboard System: neuer Abschnitt „Prüfstand“ (was gelesen, am Display bestätigt und zum Schreiben freigegeben ist, was bewusst gesperrt oder noch offen ist), aus dem Geräteprofil abgeleitet. Testweise freigegebene Datenpunkte (`writes.test_release`) erscheinen getrennt als „Test läuft“. Datenpunktliste kennzeichnet freigegebene Schreibzugriffe.
 - Ferienprogramm (Abreise-/Rückreisetag) am Display bestätigt und zum Schreiben freigegeben; lokale Testfreigabe entfernt.
 - Zirkulation entfernt: Das Display der Anlage hat kein Zirkulationsmenü, es gibt keine Zirkulationspumpe. Zeitprogramm- und Pumpen-Datenpunkte (0x2200 ff., 0x6515) sind aus dem Profil, Dashboard und der HA-Integration verschwunden.
+- Journal: Brennerstarts-Zähler wird mit Differenz protokolliert; kein falscher „an -> aus“-Eintrag mehr beim Dienststart. Lesewerte gegen das Display geprüft (siehe write-test-plan).

@@ -113,3 +113,19 @@ Neu: `data/state-changes.log` (klein, rotierend). Jeder Wechsel von Pumpen, Bren
 ## Ferienprogramm (Abreise-/Rückreisetag)
 
 Getestet am 2026-12-09. Gesetzt über `PUT /api/v1/holiday/m2` (Abreise 20.12.2026, Rückreise 22.12.2026), Rücklesen bestätigt. Display (Heizung, Ferienprogramm): Menüpunkt angehakt, Abreisetag 20.12.2026, Rückreisetag 22.12.2026, Optionen „Programm löschen“ und „Programm ändern“. Anschließend per API gelöscht (Rücklesen 1970-01-01 bestätigt, Reihenfolge Ende vor Start). Beide Datenpunkte sind freigegeben (`write.verified: true`).
+
+## Lesewerte gegen das Display (Information, Allgemein), 2026-12-09 22:26
+
+| Anzeige | Display | Gateway |
+|---|---|---|
+| Außentemperatur | 1 °C | 0,6 °C |
+| Kesseltemperatur | 49 °C | 48,3 °C |
+| Abgastemperatur | 50 °C | 50,5 °C |
+| Brenner | Aus | aus |
+| Betriebsstunden | 5807 h | 20 906 490 s = 5807,3 h |
+| Uhrzeit | 22:26 | 22:26:20 |
+| Datum | Mi 09.12.2026 | passt |
+
+Die Werte stimmen im Rahmen der Rundung und des kleinen Zeitversatzes. Die Brennerstarts zeigt das Display an keiner Stelle (Information, Allgemein). Ein Vergleich ist deshalb nur indirekt möglich: Das Journal protokolliert jede Änderung des Zählers (`burner_starts: alt -> neu (+n)`) neben Brenner an/aus und der Laufzeit. Seit dem Start der Zählung heute: 11 Starts in 3796 s Brennerlaufzeit.
+
+Fix: Beim Dienststart schrieb das Journal ein falsches „burner: an -> aus“; ein unbekannter Vorzustand wird nicht mehr protokolliert.
