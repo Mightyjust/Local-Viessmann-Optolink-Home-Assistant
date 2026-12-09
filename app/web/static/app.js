@@ -850,6 +850,7 @@ async function loadSystem() {
       ${r('Wiederverbindungen', fmt(o.reconnects, 0))}${r('Letzte erfolgreiche Abfrage', o.last_successful_read ? new Date(o.last_successful_read).toLocaleTimeString('de-DE') : '–')}
       ${r('Letzter Fehler', esc(o.last_error || 'keiner'))}
     </ul></div>
+    ${checkHtml()}
     <div class="sec"><h2>Datenpunkte</h2>${catalogHtml()}</div>
     <p class="note"><a class="link" href="/api/docs">API-Dokumentation</a>.
       <button class="ghost" id="tokbtn" style="margin-left:8px">Token ändern</button>
@@ -888,11 +889,45 @@ $('#tok-form').addEventListener('submit', async (e) => {
   } finally { setTimeout(() => { S.tokenChanging = false; }, 3000); }
 });
 
+/* What has been checked on the real heating: derived from the profile (write.verified), plus fixed notes. */
+const CHECK_NOTES = {
+  operating_mode_m2: 'Betriebsart (Abschaltbetrieb, Nur Warmwasser, Heizen und Warmwasser)',
+  party_m2: 'Partybetrieb', economy_m2: 'Sparbetrieb',
+};
+const DAY_RE = / (Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag)$/;
+function checkHtml() {
+  const c = S.catalog;
+  if (!c) return '';
+  const uniq = (a) => [...new Set(a)];
+  const name = (d) => CHECK_NOTES[d.name] || d.label.replace(DAY_RE, (m) => '').replace(/^Zeitprogramm (.*)$/, 'Zeitprogramm $1 (alle Tage)');
+  const done = uniq(c.datapoints.filter((d) => d.write_verified).map(name));
+  const testing = uniq(c.datapoints.filter((d) => d.write_candidate && !d.write_verified).map((d) => (d.test_release ? `${name(d)} (Test läuft, noch nicht bestätigt)` : name(d))));
+  const readOk = c.by_status.tested || 0, readDoubt = c.by_status.tested_doubtful || 0, na = c.by_status.unsupported || 0;
+  const li = (cls, t) => `<li class="${cls}"><i aria-hidden="true"></i><span>${esc(t)}</span></li>`;
+  const open = [
+    'Zirkulation: Ob eine Pumpe vorhanden ist, ist noch nicht geklärt. Das Programm wird nur angezeigt.',
+    'Brennerstarts: Zählerstand noch nicht am Display bestätigt.',
+    'Fehlerhistorie: wird nicht gelesen, nur die Sammelstörung.',
+    'Typenschild: noch nicht mit der Geräte-ID abgeglichen.',
+  ];
+  return `<div class="sec"><h2>Prüfstand</h2>
+    <p class="note">Was am echten Gerät gelesen und am Display verglichen wurde.</p>
+    <h3 class="sub-h">Lesen</h3>
+    <ul class="checks">${li('ok', `${readOk} Datenpunkte gelesen und plausibel`)}${li('part', `${readDoubt} gelesen, Bedeutung oder Wert ungeprüft`)}${li('off', `${na} nicht verfügbar (kein Fühler)`)}</ul>
+    <h3 class="sub-h">Schreiben, getestet und freigegeben</h3>
+    <ul class="checks">${done.length ? done.map((t) => li('ok', t)).join('') : li('off', 'noch nichts freigegeben')}</ul>
+    ${testing.length ? `<h3 class="sub-h">Schreiben, noch nicht freigegeben</h3><ul class="checks">${testing.map((t) => li('part', t)).join('')}</ul>` : ''}
+    <h3 class="sub-h">Bewusst gesperrt</h3>
+    <ul class="checks">${li('off', 'Betriebsart-Codes 3 und 4 („Externes Programm“: Der Heizkreis steht still)')}${li('off', 'Codier- und Konfigurationswerte des Reglers')}</ul>
+    <h3 class="sub-h">Offen</h3>
+    <ul class="checks">${open.map((t) => li('part', t)).join('')}</ul></div>`;
+}
+
 function catalogHtml() {
   const c = S.catalog;
   if (!c) return '<p class="note">Katalog nicht verfügbar.</p>';
   const counts = Object.entries(c.by_status).map(([k, n]) => `${n} ${STATUS_LABEL[k] || k}`).join(', ');
-  const items = c.datapoints.map((d) => `<div class="dp"><span>${esc(d.label)}${d.enabled ? '' : ' (abgeschaltet)'}</span><span class="tag">${STATUS_LABEL[d.status] || d.status}</span>
+  const items = c.datapoints.map((d) => `<div class="dp"><span>${esc(d.label)}${d.enabled ? '' : ' (abgeschaltet)'}</span><span class="tag">${STATUS_LABEL[d.status] || d.status}${d.write_verified ? ' · Schreiben freigegeben' : ''}</span>
     <small><code>${d.address}</code>, ${d.length} Byte, Gruppe ${esc(d.group)}${d.poll_s ? `, alle ${fmt(d.poll_s, 0)} s` : ', einmal beim Start'}${d.note ? `. ${esc(d.note)}` : ''}</small></div>`).join('');
   return `<details><summary>${c.datapoints.length} Datenpunkte: ${esc(counts)}</summary>${items}</details>`;
 }

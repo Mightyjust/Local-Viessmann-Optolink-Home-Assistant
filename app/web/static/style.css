@@ -366,3 +366,12 @@ summary { padding: 12px 0; cursor: pointer; font-weight: 550; }
 @media (min-width: 900px) {
   #times { max-width: 720px; }
 }
+
+/* ---------- system: Prüfstand ---------- */
+.sub-h { font-size: 13px; font-weight: 600; color: var(--slate); margin: 16px 0 6px; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; padding: 6px 0; font-size: 14.5px; border-bottom: 1px solid var(--line); }
+.checks li:last-child { border-bottom: 0; }
+.checks i { width: 10px; height: 10px; border-radius: 50%; margin: 6px 0 0 4px; background: var(--ok); }
+.checks .part i { background: var(--warn); }
+.checks .off i { background: transparent; box-shadow: inset 0 0 0 2px var(--slate); }

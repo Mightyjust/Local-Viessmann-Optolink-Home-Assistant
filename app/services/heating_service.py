@@ -43,6 +43,7 @@ class HeatingService:
         self._write_min_interval = write_min_interval_s
         self._audit = audit
         self._journal = journal
+        self.test_released: set[str] = set()      # temporarily released from the local config, not yet verified in the profile
         self._write_lock = asyncio.Lock()
         self._last_write = 0.0
         # derived burner state (from the runtime counter)
@@ -288,6 +289,8 @@ class HeatingService:
                     "status": d.status, "source": d.source, "note": d.note, "enabled": d.enabled,
                     "writable": bool(d.write and d.write.verified and self.writes_enabled),
                     "write_candidate": d.write is not None,
+                    "write_verified": bool(d.write and d.write.verified and d.name not in self.test_released),
+                    "test_release": d.name in self.test_released,
                 }
             )
         return out

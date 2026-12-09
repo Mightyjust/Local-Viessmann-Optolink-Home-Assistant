@@ -30,3 +30,4 @@
 - Ferienprogramm: Lesen, Dashboard-Formular und API `PUT /api/v1/holiday/{kreis}` (noch nicht am Gerät getestet).
 - Protokoll der Zustandswechsel `data/state-changes.log`.
 - Dashboard: neuer Tab „Zeiten“ mit Wochenübersicht (24-h-Balken je Tag) und Editor für Heizung M2 und Warmwasser (bis zu 4 Zeitfenster, 10-Minuten-Raster, Übernahme auf mehrere Tage, Bestätigung, Rücklesen). Zirkulation nur Anzeige. `GET /api/v1/schedules` meldet je Programm `writable`.
+- Dashboard System: neuer Abschnitt „Prüfstand“ (was gelesen, am Display bestätigt und zum Schreiben freigegeben ist, was bewusst gesperrt oder noch offen ist), aus dem Geräteprofil abgeleitet. Testweise freigegebene Datenpunkte (`writes.test_release`) erscheinen getrennt als „Test läuft“. Datenpunktliste kennzeichnet freigegebene Schreibzugriffe.

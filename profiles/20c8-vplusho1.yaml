@@ -23,7 +23,7 @@ profile:
   description: "Witterungsgeführte Regelung, Öl-Brennwert (laut openv; Typenschild noch nicht bestätigt)"
   protocol: "300"
   serial: {baudrate: 4800, bytesize: 8, parity: E, stopbits: 2}
-  verification: "Geräte-ID per Optolink gelesen; Familie per openv zugeordnet; Anlagenschema 4 (M2 + WW) per Optolink gelesen"
+  verification: "Geräte-ID per Optolink gelesen; Familie per openv zugeordnet; Anlagenschema 4 (M2 + WW) per Optolink gelesen; Schreibzugriffe (Sollwerte, Betriebsart 0 bis 2, Party, Sparbetrieb, Zeitprogramme) am Display geprüft"
 
 # Standard-Abfrageintervalle in Sekunden (0 = nur beim Start). In config.yaml überschreibbar.
 groups:

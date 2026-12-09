@@ -31,6 +31,7 @@ class Gateway:
         self.hub = EventHub()
         self.phase = "starting"
         self.phase_detail: str | None = None
+        self.test_released: set[str] = set()
         self.device_id: str | None = None
         self.profile: Profile | None = None
         self.heating: HeatingService | None = None
@@ -102,6 +103,7 @@ class Gateway:
             if dp is None or dp.write is None:
                 raise ValueError(f"writes.test_release: {n} is unknown or has no write definition")
             dp.write.verified = True
+            self.test_released.add(n)
             log.warning("TEST RELEASE: %s may be written (writes.enabled=%s)", n, self.settings.writes.enabled)
 
     async def _main(self) -> None:
@@ -168,6 +170,7 @@ class Gateway:
             audit=audit_logger(s.path(s.writes.audit_file)),
             journal=journal_logger(s.path(s.history.journal_file)) if s.history.enabled else None,
         )
+        self.heating.test_released = self.test_released
         self.polling = PollingService(
             self.client,
             profile,
