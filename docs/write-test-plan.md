@@ -109,3 +109,7 @@ Messung (`docs/probe-run-6-external-modes.log`): In beiden externen Programmen s
 ## Protokoll der Zustandswechsel
 
 Neu: `data/state-changes.log` (klein, rotierend). Jeder Wechsel von Pumpen, Brenner, Störung und Einstellungen wird mit Zeitstempel protokolliert, zum Beispiel `heating_pump_m2: True -> False`. So lässt sich später nachvollziehen, wann die Heizkreispumpe oder die Speicherladung lief.
+
+## Ferienprogramm (Abreise-/Rückreisetag)
+
+Getestet am 2026-12-09. Gesetzt über `PUT /api/v1/holiday/m2` (Abreise 20.12.2026, Rückreise 22.12.2026), Rücklesen bestätigt. Display (Heizung, Ferienprogramm): Menüpunkt angehakt, Abreisetag 20.12.2026, Rückreisetag 22.12.2026, Optionen „Programm löschen“ und „Programm ändern“. Anschließend per API gelöscht (Rücklesen 1970-01-01 bestätigt, Reihenfolge Ende vor Start). Beide Datenpunkte sind freigegeben (`write.verified: true`).
